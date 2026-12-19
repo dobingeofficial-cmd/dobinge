@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { WhyTitle, refreshTaste } from "@/lib/recs/client";
 import { createClient } from "@/lib/supabase/client";
 
 // UNIFIED PROVIDER SYSTEM IMPORTS
@@ -178,7 +179,8 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
 
     try {
       if (targetExistingId) {
-        await supabase.from("interactions").delete().eq("id", targetExistingId);
+        const { error } = await supabase.from("interactions").delete().eq("id", targetExistingId);
+        if(error) throw error;
         setInteractionIdMap(prev => {
           const next = { ...prev };
           delete next[type];
@@ -201,6 +203,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
           setInteractionIdMap(prev => ({ ...prev, [type]: data.id }));
         }
       }
+      refreshTaste();
     } catch (error) {
       syncModalInteractions(); 
       console.error("Database interaction failed:", error);
@@ -301,6 +304,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                         <span style={{ border: "1px solid rgba(255,255,255,0.2)", padding: "2px 6px", borderRadius: "6px", fontSize: "9px" }}>12+</span>
                       </div>
 
+                      <WhyTitle raw={{...details,media_type:mediaType}} />
                       <p style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.75)", lineHeight: 1.6, margin: "0 0 20px 0", maxWidth: "95%" }}>
                         {details.tagline && <span style={{ display: "block", marginBottom: "6px", fontWeight: 700, color: "#fff" }}>{details.tagline}</span>}
                         {details.overview}

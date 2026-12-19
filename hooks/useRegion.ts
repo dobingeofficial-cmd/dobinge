@@ -38,6 +38,7 @@ export function useRegion() {
     const formattedCode = code.toUpperCase().slice(0, 2);
     setCountryCodeState(formattedCode);
     localStorage.setItem(REGION_STORAGE_KEY, formattedCode);
+    window.dispatchEvent(new Event('dobinge:region'));
   };
 
   return { countryCode, setCountryCode, isRegionResolved };

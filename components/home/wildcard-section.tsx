@@ -232,7 +232,7 @@ export default function WildcardSection({
           ) : (
             <span style={{ fontSize: "15px" }}>🎲</span>
           )}
-          {isWildcardTransitioning ? "Calibrating..." : "Surprise Me"}
+          {isWildcardTransitioning ? "Finding a pick…" : "Surprise Me"}
         </motion.button>
       </div>
 
@@ -288,7 +288,7 @@ export default function WildcardSection({
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "16px", alignItems: "center" }}>
               <span style={{ padding: "4px 10px", borderRadius: "8px", backgroundColor: "rgba(255,255,255,0.08)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.1)", fontSize: "11px", fontWeight: 700 }}>
-                {wildcardMovie?.release_date?.split("-")[0] || wildcardMovie?.first_air_date?.split("-")[0] || "2026"}
+                {wildcardMovie?.release_date?.split("-")[0] || wildcardMovie?.first_air_date?.split("-")[0] || "Year unknown"}
               </span>
               <span style={{ padding: "4px 10px", borderRadius: "8px", backgroundColor: "rgba(255,255,255,0.08)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.1)", fontSize: "11px", fontWeight: 700, color: "#fbbf24", display: "flex", alignItems: "center", gap: "4px" }}>
                 ★ {wildcardMovie?.vote_average?.toFixed(1) || "NR"}
@@ -413,7 +413,7 @@ export default function WildcardSection({
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
               <div style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#a855f7", boxShadow: "0 0 10px #a855f7" }} />
-              <span style={{ fontSize: "9px", fontWeight: 800, color: "#a855f7", textTransform: "uppercase", letterSpacing: "0.15em" }}>AI Neural Match</span>
+              <span style={{ fontSize: "9px", fontWeight: 800, color: "#a855f7", textTransform: "uppercase", letterSpacing: "0.15em" }}>Why this pick?</span>
             </div>
             <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "#ffffff", lineHeight: 1.6, letterSpacing: "-0.01em" }}>
               "{wildcardReason}"

@@ -3,6 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation"; 
+import { useTaste, parseTitle, requestCatalogue } from "@/lib/recs/client";
+import { Tonight } from "@/components/home/taste-panel";
+import { keyOf } from "@/lib/recs/model";
 import PremiumMediaCard from "@/components/ui/PremiumMediaCard";
 
 import OmniverseModal from "@/components/home/omniverse-modal";
@@ -56,20 +59,20 @@ const MOODS = [
   { id: "Relaxed", emoji: "😌", query: "&with_genres=36,99", subtitle: "Thoughtful • Paced" },
   { id: "Hopeful", emoji: "😁", query: "&with_genres=10402", subtitle: "Feel Good • Inspiring" },
   { id: "Nostalgic", emoji: "🥹", query: "&primary_release_date.lte=2005-01-01", subtitle: "Classic • Throwback" },
-  { id: "Curious", emoji: "🧠", query: "&with_genres=96,878", subtitle: "Mind-Bending Sci-Fi" },
+  { id: "Curious", emoji: "🧠", query: "&with_genres=9648,878", subtitle: "Mind-Bending Sci-Fi" },
   { id: "Family Night", emoji: "🍿", query: "&with_genres=10751", subtitle: "Wholesome • Fun" },
   { id: "Date Night", emoji: "💑", query: "&with_genres=10749,35", subtitle: "Cozy Romance • Comedy" },
-  { id: "Rainy Evening", emoji: "🌧", query: "&with_genres=18,96", subtitle: "Atmospheric • Mystery" },
+  { id: "Rainy Evening", emoji: "🌧", query: "&with_genres=18,9648", subtitle: "Atmospheric • Mystery" },
   { id: "Traveling", emoji: "✈", query: "&with_genres=12,35", subtitle: "Road Trip • Adventure" },
   { id: "Study Break", emoji: "📚", query: "&with_genres=16,35&with_runtime.lte=90", subtitle: "Short • Engaging" },
   { id: "Lazy Sunday", emoji: "🛋", query: "&with_genres=35,10751", subtitle: "Bingeable • Comfort" },
-  { id: "Midnight Watch", emoji: "🌙", query: "&with_genres=53,27,96", subtitle: "Dark • Psychological" },
+  { id: "Midnight Watch", emoji: "🌙", query: "&with_genres=53,27,9648", subtitle: "Dark • Psychological" },
   { id: "Pizza Night", emoji: "🍕", query: "&with_genres=28,35", subtitle: "Action Comedy • Fun" },
   { id: "Under 90 Min", emoji: "⏱", query: "&with_runtime.lte=90", subtitle: "Quick Watch" },
   { id: "Weekend Binge", emoji: "📺", query: "&with_runtime.gte=150", subtitle: "Epic • Extended Cut" },
-  { id: "Slow Burn", emoji: "🧘", query: "&with_genres=18,96", subtitle: "Methodical • Deep" },
+  { id: "Slow Burn", emoji: "🧘", query: "&with_genres=18,9648", subtitle: "Methodical • Deep" },
   { id: "Explosive", emoji: "💥", query: "&with_genres=28,53", subtitle: "Adrenaline • Spectacle" },
-  { id: "Puzzle", emoji: "🧩", query: "&with_genres=96,80", subtitle: "Mystery • Crime" },
+  { id: "Puzzle", emoji: "🧩", query: "&with_genres=9648,80", subtitle: "Mystery • Crime" },
   { id: "Found Footage", emoji: "📹", query: "&with_genres=27,53", subtitle: "Raw • Terrifying" },
   { id: "Slashers", emoji: "🔪", query: "&with_genres=27", subtitle: "Classic Horror" },
   { id: "Zombies", emoji: "🧟", query: "&with_genres=27,878", subtitle: "Post-Apocalyptic" },
@@ -104,8 +107,8 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
   const [activeTab, setActiveTab] = useState<"all" | "movies" | "shows" | "anime">("all");
 
-  const [trendingGlobal, setTrendingGlobal] = useState<MovieItem[]>([]);
-  const [curatedList, setCuratedList] = useState<MovieItem[]>([]);
+  const [trendingPool, setTrendingGlobal] = useState<MovieItem[]>([]);
+  const [curatedPool, setCuratedList] = useState<MovieItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [heroIndex, setHeroIndex] = useState(0);
@@ -131,9 +134,8 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
   const [activeProvider, setActiveProvider] = useState<ProviderType | null>(null);
 
-  const [wildcardMovie, setWildcardMovie] = useState<MovieItem | null>(null);
-  const [wildcardReason, setWildcardReason] = useState("");
-  const [wildcardMoviePool, setWildcardMoviePool] = useState<MovieItem[]>([]);
+  const { taste,rank,hidden }=useTaste();
+  const [wildcardIndex, changeWildcard]=useState(0);
   const [isWildcardTransitioning, setIsWildcardTransitioning] = useState(false);
 
   const [viewAllContext, setViewAllContext] = useState<{ title: string; data: MovieItem[] } | null>(null);
@@ -171,44 +173,33 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     }
   }, []);
 
-  const generateAiReason = (movie: MovieItem) => {
-    const reasons = [
-      `Because you loved titles with a similar cinematic tone and atmosphere.`,
-      `Matches your preference for highly-rated Feature Films.`,
-      `A wildcard movie pick designed to break your usual algorithm loop.`,
-      `Perfect movie for tonight. Highly acclaimed and unexpectedly gripping.`,
-      `Based on the deep neural patterns of your film watch history.`,
-      `You haven't watched a cinematic masterpiece like this recently.`,
-      `Selected from the global top 1% of international cinema to match your taste.`,
-      `Matches your recent Mood selections in the DoBinge Neural Core.`
-    ];
-    return reasons[Math.floor(Math.random() * reasons.length)];
-  };
-
   useEffect(() => {
-    if (!proxyUrl) return;
+    if (!proxyUrl) {setLoading(false);return;}
 
     const fetchHomeData = async () => {
       setLoading(true);
       try {
-        const [globalRes, animeRes, intlRes, hollywoodRes, bollywoodRes, southIndianRes, tvRes] = await Promise.all([
-          fetch(`${proxyUrl}/api/trending/all/day`),
-          fetch(`${proxyUrl}/api/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc&vote_count.gte=100`),
-          fetch(`${proxyUrl}/api/discover/movie?with_original_language=hi|ko|es|fr|it|de|tr|zh&sort_by=popularity.desc&vote_count.gte=100`),
-          fetch(`${proxyUrl}/api/trending/movie/day?language=en-US`),
-          fetch(`${proxyUrl}/api/discover/movie?with_original_language=hi&sort_by=popularity.desc&vote_count.gte=50&with_origin_country=IN`),
-          fetch(`${proxyUrl}/api/discover/movie?with_original_language=te|ta|ml|kn&sort_by=popularity.desc&vote_count.gte=50&with_origin_country=IN`),
-          fetch(`${proxyUrl}/api/trending/tv/day?language=en-US`)
-        ]);
-
-        const globalData = await globalRes.json();
-        const animeData = await animeRes.json();
-        const intlData = await intlRes.json();
-        const hwData = await hollywoodRes.json();
-        const bwData = await bollywoodRes.json();
-        const tlData = await southIndianRes.json();
-        const tvData = await tvRes.json();
-
+        // One failed regional feed should not prevent the other shelves from loading.
+        const feeds = await Promise.all(
+          [
+            "trending/all/day",
+            "discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc&vote_count.gte=100",
+            "discover/movie?with_original_language=hi|ko|es|fr|it|de|tr|zh&sort_by=popularity.desc&vote_count.gte=100",
+            "trending/movie/day?language=en-US",
+            "discover/movie?with_original_language=hi&sort_by=popularity.desc&vote_count.gte=50&with_origin_country=IN",
+            "discover/movie?with_original_language=te|ta|ml|kn&sort_by=popularity.desc&vote_count.gte=50&with_origin_country=IN",
+            "trending/tv/day?language=en-US",
+          ].map(async (route) => {
+            try {
+              const data = await requestCatalogue(route);
+              if (Array.isArray(data?.results)) return data;
+            } catch {
+              // Continue with the feeds that responded.
+            }
+            return { results: [] };
+          }),
+        );
+        const [globalData, animeData, intlData, hwData, bwData, southIndianData, tvData] = feeds;
         const gList: MovieItem[] = (globalData.results || []).filter((item: any) => item.media_type !== "person");        
         const aList: MovieItem[] = (animeData.results || []).map((item: any) => ({ ...item, media_type: "tv" }));
         const iList: MovieItem[] = (intlData.results || []).map((item: any) => ({ ...item, media_type: "movie" }));
@@ -216,10 +207,10 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
         const hwMovies: MovieItem[] = (hwData.results || []).map((item: any) => ({ ...item, media_type: "movie" }));
         const bwMovies: MovieItem[] = (bwData.results || []).map((item: any) => ({ ...item, media_type: "movie" }));
-        const tlMovies: MovieItem[] = (tlData.results || []).map((item: any) => ({ ...item, media_type: "movie" }));
+        const tlMovies: MovieItem[] = (southIndianData.results || []).map((item: any) => ({ ...item, media_type: "movie" }));
 
         const blendedTrending: MovieItem[] = [];
-        const blendedCurated: MovieItem[] = [];
+
 
         const maxLen = Math.max(gList.length, aList.length, iList.length, tList.length);
 
@@ -230,41 +221,11 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
           if (aList[i]) blendedTrending.push(aList[i]);
         }
 
-        for (let i = 4; i < maxLen + 4; i++) {
-          if (aList[i % aList.length]) blendedCurated.push(aList[i % aList.length]);
-          if (iList[i % iList.length]) blendedCurated.push(iList[i % iList.length]);
-          if (gList[i % gList.length]) blendedCurated.push(gList[i % gList.length]);
-        }
-
         setTrendingGlobal(blendedTrending);
-        setCuratedList(blendedCurated);
+        setCuratedList([...gList,...iList,...aList,...tList,...hwMovies,...bwMovies,...tlMovies]);
         setHollywoodFeed(hwMovies);
         setBollywoodFeed(bwMovies);
         setTollywoodFeed(tlMovies);
-
-        const rawMoviePool = [
-          ...gList.filter(item => item.media_type === "movie" || !item.media_type),
-          ...iList,
-          ...hwMovies,
-          ...bwMovies,
-          ...tlMovies
-        ];
-
-        const uniqueMovieMap = new Map<number, MovieItem>();
-        rawMoviePool.forEach(item => {
-          if (item && item.id && item.backdrop_path) {
-            uniqueMovieMap.set(item.id, { ...item, media_type: "movie" });
-          }
-        });
-
-        const pureMoviePool = Array.from(uniqueMovieMap.values());
-        setWildcardMoviePool(pureMoviePool);
-
-        if (pureMoviePool.length > 0) {
-          const initialWildcard = pureMoviePool[Math.floor(Math.random() * pureMoviePool.length)];
-          setWildcardMovie(initialWildcard);
-          setWildcardReason(generateAiReason(initialWildcard));
-        }
 
       } catch (err) {
         console.error("DoBinge Unified Aggregator Failure:", err);
@@ -317,7 +278,17 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     fetchMoodGridData();
   }, [selectedMood, moodPage, isAiThinking, proxyUrl]);
 
-  const currentHero = trendingGlobal[heroIndex];
+  const recommendations = React.useMemo(()=>rank(curatedPool,true),[rank,curatedPool]);
+  const curatedList = recommendations.map(r=>r.item);
+  const trendingGlobal = React.useMemo(()=>rank(trendingPool).map(r=>r.item),[rank,trendingPool]);
+  const currentHero = trendingGlobal[heroIndex] || trendingGlobal[0] || curatedList[0];
+  const moodPicks = React.useMemo(()=>rank(moodGridRecs).map(r=>r.item),[rank,moodGridRecs]);
+  const wildcardChoices = recommendations.filter(r=>r.title.kind==="movie" && r.item.backdrop_path && r.item.id!==currentHero?.id).slice(0,16);
+  const wildcard = wildcardChoices.length ? wildcardChoices[wildcardIndex % wildcardChoices.length] : undefined;
+  const wildcardMovie = wildcard?.item;
+  const wildcardReason = wildcard?.reason || "";
+  const visible=(m:MovieItem)=>{const t=parseTitle(m);return t && !hidden[keyOf(t)]};
+
 
   useEffect(() => {
     if (!currentHero?.id || !proxyUrl) return;
@@ -387,30 +358,13 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
   const getPosterUrl = (path: string | null) => path ? `${proxyUrl}/image/t/p/w500${path}` : "";
   const getBackdropUrl = (path: string | null) => path ? `${proxyUrl}/image/t/p/original${path}` : "";
-  const getAiMatchScore = (id: string) => 88 + (id.length * 7) % 11;
-  const getTitleCount = (id: string) => `${Math.max(1, id.length % 5)}.${id.length % 10}K titles`;
-
   const handleSurpriseMe = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    if (isWildcardTransitioning || wildcardMoviePool.length === 0) return;
-
+    e?.preventDefault();
+    e?.stopPropagation();
+    if (isWildcardTransitioning || wildcardChoices.length < 2) return;
     setIsWildcardTransitioning(true);
-
-    setTimeout(() => {
-      let newPick = wildcardMovie;
-      while (newPick?.id === wildcardMovie?.id && wildcardMoviePool.length > 1) {
-        newPick = wildcardMoviePool[Math.floor(Math.random() * wildcardMoviePool.length)];
-      }
-      setWildcardMovie(newPick);
-      setWildcardReason(generateAiReason(newPick!));
-
-      setTimeout(() => {
-        setIsWildcardTransitioning(false);
-      }, 700); 
-    }, 600); 
+    changeWildcard(i=>i+1);
+    setTimeout(()=>setIsWildcardTransitioning(false),400);
   };
 
   const getFilteredOmniverse = () => {
@@ -440,28 +394,22 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     return (
       <div style={{ width: "100%", height: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: "11px", fontWeight: 900, color: "rgba(255,255,255,0.3)", letterSpacing: "0.2em", textTransform: "uppercase" }}>
-          Assembling Blended Cinema Multiverse...
+          Finding titles…
         </span>
       </div>
     );
   }
 
   const isMoodActive = selectedMood.id !== "All";
-  const featuredMoodBg = moodGridRecs.length > 0 ? moodGridRecs[0] : null;
-  const aiMatchPercent = getAiMatchScore(selectedMood.id);
+  const featuredMoodBg = moodPicks[0] || null;
   const primaryGenre = currentHero?.genre_ids?.[0] ? GENRE_MAP[currentHero.genre_ids[0]] : (currentHero?.media_type === 'tv' ? 'TV Series' : 'Movie');
   const activeLogo = currentHero ? logoCache[currentHero.id] : null;
 
-  const getGridHook = (title: string, idx: number) => {
-    const hooks = {
-      "Curated Only for You": ["Based on your recent binge history", "Because you added Sci-Fi to your watchlist", "98% Neural Match", "Because you liked Interstellar"],
-      "Trending Hollywood": ["Global Top 1% this week", "Because you follow Christopher Nolan", "Trending among users with your taste", "Critically acclaimed blockbuster"],
-      "Trending Bollywood": ["Because you watched Jawan", "Top grossing in your region", "Highly rated Action Drama", "Based on your interest in Hindi Cinema"],
-      "Trending Tollywood": ["Because you liked RRR", "South Indian Blockbuster", "High-octane action pick", "Trending pan-India"]
-    };
-    return (hooks as any)[title]?.[idx] || "Curated by DoBinge AI Engine";
-  };
-
+  const reasonFor=(m:MovieItem)=>{
+    const t=parseTitle(m);
+    if(!t)return "Explore this title";
+    return recommendations.find(r=>keyOf(r.title)===keyOf(t))?.reason || taste.why(t);
+  }
   const activeAmbilight = hoveredBackdrop || currentHero?.backdrop_path;
 
   return (
@@ -536,14 +484,14 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
             >
               <span style={{ fontSize: "64px", filter: "drop-shadow(0 0 30px rgba(168,85,247,0.6))", marginBottom: "20px" }}>🔮</span>
               <h2 style={{ margin: "0 0 12px 0", fontSize: "28px", fontWeight: 900, color: "#fff", textTransform: "uppercase", letterSpacing: "0.02em", lineHeight: 1.1 }}>Don't know what to watch?</h2>
-              <p style={{ margin: "0 0 40px 0", fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, fontWeight: 500 }}>Our Discovery Engine can analyze your taste and find the perfect movie in less than 10 seconds.</p>
+              <p style={{ margin: "0 0 40px 0", fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, fontWeight: 500 }}>Choose a mood and discover something to watch tonight.</p>
               
               <motion.button 
                 whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(168,85,247,0.4)" }} whileTap={{ scale: 0.95 }}
                 onClick={() => { setShowWelcomePopup(false); router.push('/discover'); }}
                 style={{ width: "100%", padding: "18px", borderRadius: "30px", background: "linear-gradient(135deg, #a855f7, #7e22ce)", border: "none", color: "#fff", fontSize: "14px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", boxShadow: "0 10px 20px rgba(168,85,247,0.2)" }}
               >
-                Start Neural Scan
+                Explore my options
               </motion.button>
               
               <button 
@@ -578,8 +526,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
               selectedMood={selectedMood}
               handleMoodSelect={handleMoodSelect}
               featuredMoodBg={featuredMoodBg}
-              aiMatchPercent={aiMatchPercent}
-              getTitleCount={getTitleCount}
+              titleCount={moodPicks.length}
               getBackdropUrl={getBackdropUrl}
             />
             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0 }}>
@@ -684,7 +631,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "13px", fontWeight: 600, color: "rgba(255,255,255,0.7)", textShadow: "0 2px 10px rgba(0,0,0,0.8)", marginTop: "4px" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>{currentHero.release_date?.split("-")[0] || currentHero.first_air_date?.split("-")[0] || "2026"}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>{currentHero.release_date?.split("-")[0] || currentHero.first_air_date?.split("-")[0] || "Year unknown"}</span>
           <span style={{ color: "rgba(255,255,255,0.3)" }}>•</span>
           <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#fbbf24" }}><svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>{currentHero.vote_average?.toFixed(1) || "NR"}</span>
           <span style={{ color: "rgba(255,255,255,0.3)" }}>•</span>
@@ -733,12 +680,12 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
             <span style={{ fontSize: "48px", filter: "drop-shadow(0 0 20px rgba(255,255,255,0.3))" }}>{selectedMood.emoji}</span>
             <div>
               <h2 style={{ margin: 0, fontSize: "28px", fontWeight: 900, letterSpacing: "-0.03em" }}>{selectedMood.id} Picks</h2>
-              <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "rgba(168, 85, 247, 0.9)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>Curated by DoBinge AI Engine</p>
+              <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "rgba(168, 85, 247, 0.9)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{moodPicks.length} unseen titles loaded</p>
             </div>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "24px" }}>
-            {moodGridRecs.map((movie, idx) => (
+            {moodPicks.map((movie, idx) => (
               <div
                 key={`grid-${movie.id}-${idx}`}
                 onMouseEnter={() => setHoveredBackdrop(movie.backdrop_path)}
@@ -751,7 +698,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
           <div style={{ display: "flex", justifyContent: "center", marginTop: "40px", paddingBottom: "32px" }}>
             <motion.button whileHover={{ scale: 1.05, backgroundColor: "rgba(168, 85, 247, 0.25)" }} whileTap={{ scale: 0.95 }} onClick={() => setMoodPage(prev => prev + 1)} disabled={isMoodLoading} style={{ padding: "14px 36px", borderRadius: "30px", border: "1px solid rgba(192, 132, 252, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.15)", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer", backdropFilter: "blur(12px)", boxShadow: "0 10px 20px rgba(168, 85, 247, 0.2)", transition: "all 0.2s" }}>
-              {isMoodLoading ? "Calibrating Neural Net..." : "Load More"}
+              {isMoodLoading ? "Finding more titles…" : "Load More"}
             </motion.button>
           </div>
         </>
@@ -794,7 +741,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                     <motion.div key={`placeholder-${activeTab}`} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} transition={{ duration: 0.3, ease: "easeInOut" }} style={{ width: "100%", height: "420px", borderRadius: "32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8, 7, 13, 0.6)", border: "1px solid rgba(255,255,255,0.05)", backdropFilter: "blur(20px)" }}>
                       <span style={{ fontSize: "48px", marginBottom: "16px", filter: "drop-shadow(0 0 20px rgba(168, 85, 247, 0.4))" }}>{activeTab === "movies" ? "🎬" : activeTab === "shows" ? "📺" : "⚔️"}</span>
                       <h2 style={{ margin: 0, fontSize: "24px", fontWeight: 900, color: "#fff", letterSpacing: "-0.02em" }}>{activeTab === "movies" ? "Movies" : activeTab === "shows" ? "TV Shows" : "Anime"} Hub</h2>
-                      <p style={{ margin: "12px 0 0 0", fontSize: "12px", color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700 }}>Under Construction by DoBinge AI Engine</p>
+                      <p style={{ margin: "12px 0 0 0", fontSize: "12px", color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700 }}>More titles coming soon</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -802,6 +749,9 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
             </div>
           </div>
 
+          {activeTab === "all" && !activeProvider && !viewAllContext && (
+            <Tonight pool={recommendations.map(r=>r.title)} open={t=>onSelectMedia?.({...t,mediaType:t.media_type})}/>
+          )}
           {activeTab === "all" && !activeProvider && !viewAllContext && wildcardMovie && (
             <WildcardSection 
               wildcardMovie={wildcardMovie}
@@ -817,11 +767,11 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
           {activeTab === "all" && !activeProvider && !viewAllContext && (
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "56px", marginTop: "32px", boxSizing: "border-box" }}>
               {[
-                { title: "Curated Only for You", ref: curatedScrollRef, feed: curatedList },
-                { title: "Trending Hollywood", ref: hollywoodScrollRef, feed: hollywoodFeed },
-                { title: "Trending Bollywood", ref: bollywoodScrollRef, feed: bollywoodFeed },
-                { title: "Trending Tollywood", ref: tollywoodScrollRef, feed: tollywoodFeed }
-              ].map((carousel, idx) => (
+                { title: taste.dna.count ? "For your taste" : "Discover something new", ref: curatedScrollRef, feed: curatedList },
+                { title: "Trending Hollywood", ref: hollywoodScrollRef, feed: hollywoodFeed.filter(visible) },
+                { title: "Trending Bollywood", ref: bollywoodScrollRef, feed: bollywoodFeed.filter(visible) },
+                { title: "Trending Tollywood", ref: tollywoodScrollRef, feed: tollywoodFeed.filter(visible) }
+              ].filter(c=>c.feed.length).map((carousel, idx) => (
                 <div key={idx} style={{ width: "100%" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "16px", marginBottom: "20px" }}>
                     <h3 style={{ margin: 0, fontSize: "22px", fontWeight: 900, letterSpacing: "-0.02em" }}>{carousel.title}</h3>
@@ -869,11 +819,11 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                           <img src={getBackdropUrl(gridMovie.backdrop_path)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(8,7,13,0.95) 0%, rgba(8,7,13,0.5) 50%, transparent 100%)" }} />
                           <div style={{ position: "absolute", top: "16px", left: "16px", backgroundColor: "rgba(168, 85, 247, 0.2)", border: "1px solid rgba(192, 132, 252, 0.4)", backdropFilter: "blur(10px)", padding: "6px 12px", borderRadius: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ fontSize: "10px", fontWeight: 800, color: "#fff", textTransform: "uppercase", letterSpacing: "0.05em" }}>{99 - gridIdx}% Match</span>
+                            <span style={{ fontSize: "10px", fontWeight: 800, color: "#fff", textTransform: "uppercase", letterSpacing: "0.05em" }}>{gridMovie.media_type==="tv"?"Series":"Movie"}</span>
                           </div>
                           <div style={{ position: "absolute", bottom: "0", left: "0", right: "0", padding: "24px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                            <span style={{ fontSize: "11px", fontWeight: 700, color: "#a855f7", textTransform: "uppercase", letterSpacing: "0.1em", textShadow: "0 2px 4px rgba(0,0,0,0.8)" }}>
-                              {getGridHook(carousel.title, gridIdx)}
+                            <span style={{ fontSize: "13px", fontWeight: 600, color: "#dfc6ff", lineHeight: 1.4, textShadow: "0 2px 4px rgba(0,0,0,0.8)" }}>
+                              {reasonFor(gridMovie)}
                             </span>
                             <h4 style={{ margin: 0, fontSize: "24px", fontWeight: 900, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,0.8)", lineHeight: 1.1, display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                               {gridMovie.title || gridMovie.name}

@@ -15,8 +15,7 @@ interface MoodSidebarProps {
   selectedMood: MoodType;
   handleMoodSelect: (mood: MoodType) => void;
   featuredMoodBg: any | null;
-  aiMatchPercent: number;
-  getTitleCount: (id: string) => string;
+  titleCount: number;
   getBackdropUrl: (path: string | null) => string;
 }
 
@@ -25,8 +24,7 @@ export default function MoodSidebar({
   selectedMood,
   handleMoodSelect,
   featuredMoodBg,
-  aiMatchPercent,
-  getTitleCount,
+  titleCount,
   getBackdropUrl
 }: MoodSidebarProps) {
   return (
@@ -59,7 +57,7 @@ export default function MoodSidebar({
               {selectedMood.id !== "All" && (
                 <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 }} style={{ position: "absolute", top: "16px", left: "16px", background: "rgba(168, 85, 247, 0.15)", backdropFilter: "blur(12px)", border: "1px solid rgba(192, 132, 252, 0.3)", padding: "6px 12px", borderRadius: "20px", display: "flex", alignItems: "center", gap: "6px", boxShadow: "0 4px 15px rgba(0,0,0,0.3)" }}>
                   <span style={{ fontSize: "14px" }}>✨</span>
-                  <span style={{ fontSize: "11px", fontWeight: 800, color: "#fff", letterSpacing: "0.02em" }}>AI Match {aiMatchPercent}%</span>
+                  <span style={{ fontSize: "11px", fontWeight: 800, color: "#fff", letterSpacing: "0.02em" }}>{titleCount} loaded</span>
                 </motion.div>
               )}
               <div style={{ position: "absolute", bottom: "16px", left: "20px", right: "20px", display: "flex", alignItems: "center", gap: "16px" }}>
@@ -84,7 +82,6 @@ export default function MoodSidebar({
                   </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.6)", fontWeight: 700, backgroundColor: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", padding: "6px 10px", borderRadius: "12px" }}>{getTitleCount(mood.id)}</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
                 </div>
               </motion.div>

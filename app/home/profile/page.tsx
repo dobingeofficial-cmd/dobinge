@@ -3,10 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
-import { getGuestData } from "@/lib/store/guestStore";
-import PremiumMediaCard, { TMDBMedia } from "@/components/ui/PremiumMediaCard";
+import { TasteDNA } from "@/components/home/taste-panel";
+import { useTaste } from "@/lib/recs/client";
 import AuthModal from "@/components/ui/auth-modal";
-import { useRouter } from "next/navigation";
 
 interface UserProfile {
   id: string;
@@ -17,15 +16,6 @@ interface UserProfile {
   ai_tagline: string;
   favorite_genres: string[];
   favorite_platforms: string[];
-  binge_personality: string;
-  hours_watched: number;
-}
-
-interface ProfileStats {
-  watched: number;
-  liked: number;
-  watchlist: number;
-  hours: number;
 }
 
 const containerVariants: Variants = {
@@ -40,19 +30,17 @@ const itemVariants: Variants = {
 
 export default function ProfileView() {
   const supabase = createClient();
-  const router = useRouter();
+  const { counts: stats, loaded } = useTaste();
   
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [stats, setStats] = useState<ProfileStats>({ watched: 0, liked: 0, watchlist: 0, hours: 0 });
-  const [recentHistory, setRecentHistory] = useState<TMDBMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-  const [dynamicGenres, setDynamicGenres] = useState<string[]>([]);
-  const [dynamicPlatforms, setDynamicPlatforms] = useState<string[]>([]);
+  const dynamicGenres = profile?.favorite_genres || [];
+  const dynamicPlatforms = profile?.favorite_platforms || [];
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({ display_name: "", username: "", bio: "" });
@@ -85,6 +73,10 @@ export default function ProfileView() {
           profileData = inserted;
         }
         
+        if (!profileData) {
+          setLoading(false);
+          return;
+        }
         setProfile(profileData as UserProfile);
         setEditForm({
           display_name: profileData.display_name || "",
@@ -92,45 +84,6 @@ export default function ProfileView() {
           bio: profileData.bio || ""
         });
         setAvatarPreview(profileData.avatar_url);
-
-        const { data: prefData } = await supabase.from("user_preferences").select("mood_preferences").eq("user_id", currentUser.id).single();
-        const fetchedMoods = prefData?.mood_preferences || [];
-        setDynamicGenres(fetchedMoods.length > 0 ? fetchedMoods : (profileData.favorite_genres || []));
-        
-        const { data: interactions } = await supabase.from("interactions").select("media_id, interaction_type").eq("user_id", currentUser.id);
-        
-        if (interactions) {
-          const watchedIds = interactions.filter(i => i.interaction_type === "watched").map(i => i.media_id);
-          setStats({
-            watched: watchedIds.length,
-            liked: interactions.filter(i => i.interaction_type === "liked").length,
-            watchlist: interactions.filter(i => i.interaction_type === "watchlist").length,
-            hours: profileData.hours_watched || (watchedIds.length * 2.2)
-          });
-
-          if (watchedIds.length > 0) {
-            fetchTMDBHistory(watchedIds.slice(-10));
-          } else {
-            setDynamicPlatforms(["Netflix", "Prime Video"]); 
-          }
-        }
-      } else {
-        const guestData = getGuestData();
-        setStats({
-          watched: guestData.interactions.filter(i => i.interaction_type === "watched").length,
-          liked: guestData.interactions.filter(i => i.interaction_type === "liked").length,
-          watchlist: guestData.interactions.filter(i => i.interaction_type === "watchlist").length,
-          hours: Math.floor(guestData.interactions.filter(i => i.interaction_type === "watched").length * 2.2)
-        });
-        
-        setDynamicGenres(guestData.moods.length > 0 ? guestData.moods : ["Sci-Fi", "Thriller"]);
-        
-        const watchedIds = guestData.interactions.filter(i => i.interaction_type === "watched").map(i => i.media_id);
-        if (watchedIds.length > 0) {
-          fetchTMDBHistory(watchedIds.slice(-10));
-        } else {
-          setDynamicPlatforms(["Netflix", "Prime Video", "Apple TV+"]);
-        }
       }
       setLoading(false);
     };
@@ -148,38 +101,6 @@ export default function ProfileView() {
       authListener.subscription.unsubscribe();
     };
   }, [supabase.auth]);
-
-  const fetchTMDBHistory = async (ids: number[]) => {
-    const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-    if (!apiKey || ids.length === 0) return;
-    
-    try {
-      const promises = ids.map(id => fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${apiKey}&append_to_response=watch/providers`).then(res => res.json()));
-      const results = await Promise.all(promises);
-      
-      const validResults = results.filter(r => r.poster_path).map(r => ({ ...r, media_type: "movie" }));
-      setRecentHistory(validResults);
-
-      const providerCounts: Record<string, number> = {};
-      results.forEach(r => {
-        const usProviders = r['watch/providers']?.results?.US?.flatrate || [];
-        usProviders.forEach((p: any) => {
-          const name = p.provider_name;
-          providerCounts[name] = (providerCounts[name] || 0) + 1;
-        });
-      });
-
-      const sortedPlatforms = Object.entries(providerCounts)
-        .sort((a, b) => b[1] - a[1])
-        .map(entry => entry[0])
-        .slice(0, 4);
-
-      setDynamicPlatforms(sortedPlatforms.length > 0 ? sortedPlatforms : ["Netflix", "Prime Video"]);
-
-    } catch (e) {
-      console.error("TMDB History Fetch Failed", e);
-    }
-  };
 
   // ── 2. REAL-TIME USERNAME VALIDATION ──
   useEffect(() => {
@@ -272,17 +193,14 @@ export default function ProfileView() {
     username: "guest_user",
     avatar_url: null,
     bio: "Exploring the cinematic universe one frame at a time.",
-    ai_tagline: "Mystery Thriller Enthusiast",
-    binge_personality: "🌌 The Cosmic Explorer",
-    favorite_genres: ["Sci-Fi", "Thriller"],
-    favorite_platforms: ["Netflix", "Prime Video", "Apple TV+"]
+    ai_tagline: "Exploring DoBinge",
   };
 
   return (
-    <div style={{ width: "100%", minHeight: "100%", padding: "60px 32px 120px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", backgroundColor: "#000000" }}>
+    <div style={{ width: "100%", minHeight: "100%", padding: "60px clamp(12px, 3vw, 32px) 120px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", backgroundColor: "#000000" }}>
       
       {/* AMBIENT BACKGROUND GLOW */}
-      <div style={{ position: "absolute", top: "5%", left: "50%", transform: "translateX(-50%)", width: "600px", height: "500px", background: "radial-gradient(circle, rgba(168, 85, 247, 0.08) 0%, transparent 70%)", filter: "blur(80px)", pointerEvents: "none", zIndex: 0 }} />
+      <div style={{ position: "absolute", top: "5%", left: "50%", transform: "translateX(-50%)", width: "min(600px, 100%)", height: "500px", background: "radial-gradient(circle, rgba(168, 85, 247, 0.08) 0%, transparent 70%)", filter: "blur(80px)", pointerEvents: "none", zIndex: 0 }} />
 
       <div style={{ width: "100%", maxWidth: "800px", zIndex: 10, display: "flex", flexDirection: "column", gap: "40px" }}>
         
@@ -324,7 +242,7 @@ export default function ProfileView() {
               {/* Edit/Auth Button */}
               {user ? (
                 <motion.button type="button" onClick={() => setIsEditModalOpen(true)} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
-                  Sign In To Edit Profile
+                  Edit Profile
                 </motion.button>
               ) : (
                 <motion.button type="button" onClick={(e) => { e.preventDefault(); setIsAuthModalOpen(true); }} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
@@ -334,90 +252,45 @@ export default function ProfileView() {
             </motion.div>
 
             {/* ── 2. STATS GRID ── */}
-            <motion.div variants={itemVariants} style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", width: "100%" }}>
+            <motion.div variants={itemVariants} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(106px, 100%), 1fr))", gap: "16px", width: "100%" }}>
               {[
                 { label: "Watched", value: stats.watched, color: "#c084fc" },
-                { label: "Hours", value: stats.hours.toFixed(1), color: "#10b981" },
+                { label: "Unliked", value: stats.disliked, color: "#f59e86" },
                 { label: "Liked", value: stats.liked, color: "#ec4899" },
                 { label: "Watchlist", value: stats.watchlist, color: "#3b82f6" }
               ].map((stat, idx) => (
                 <div key={idx} style={{ padding: "24px 16px", borderRadius: "24px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", backdropFilter: "blur(20px)" }}>
-                  <span style={{ fontSize: "28px", fontWeight: 900, color: stat.color, filter: `drop-shadow(0 0 12px ${stat.color}50)`, lineHeight: 1 }}>{stat.value}</span>
+                  <span style={{ fontSize: "28px", fontWeight: 900, color: stat.color, filter: `drop-shadow(0 0 12px ${stat.color}50)`, lineHeight: 1 }}>{loaded ? stat.value : "…"}</span>
                   <span style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.15em" }}>{stat.label}</span>
                 </div>
               ))}
             </motion.div>
 
-            {/* ── 3. AI TASTE PANELS ── */}
-            <motion.div variants={itemVariants} style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: "16px", width: "100%" }}>
-              {/* Trait Panel */}
-              <div style={{ padding: "24px", borderRadius: "24px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: "140px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.7)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "16px" }}>Signature Trait</span>
-                <div>
-                  <div style={{ width: "36px", height: "36px", borderRadius: "10px", backgroundColor: "rgba(56, 189, 248, 0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", marginBottom: "12px" }}>
-                    🌌
-                  </div>
-                  <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 900, color: "#fff", letterSpacing: "-0.02em" }}>The Cosmic Explorer</h3>
-                </div>
-              </div>
-              
-              {/* AI Taste Panel */}
-              <div style={{ padding: "24px", borderRadius: "24px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: "140px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
-                  <div style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#a855f7", boxShadow: "0 0 10px #a855f7" }} />
-                  <span style={{ fontSize: "10px", fontWeight: 800, color: "#c084fc", textTransform: "uppercase", letterSpacing: "0.15em" }}>AI Taste Profile</span>
-                </div>
-                <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "rgba(255,255,255,0.8)", lineHeight: 1.6 }}>
-                  "You enjoy emotionally driven science fiction with psychological twists and high cinematic tension. Your choices lean towards critically acclaimed masterpieces."
-                </p>
-              </div>
+            <motion.div variants={itemVariants} style={{ width: "100%", minWidth: 0 }}>
+              <TasteDNA />
             </motion.div>
 
-            {/* ── 4. CHIPS (GENRES & PLATFORMS) ── */}
-            <motion.div variants={itemVariants} style={{ display: "flex", flexDirection: "column", gap: "24px", marginTop: "16px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-                <span style={{ fontSize: "11px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.15em", width: "100px", flexShrink: 0 }}>Top Genres</span>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-                  {dynamicGenres.slice(0, 5).map(g => (
-                    <span key={g} style={{ padding: "8px 18px", borderRadius: "20px", backgroundColor: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.05)", fontSize: "12px", fontWeight: 700, color: "#fff" }}>
-                      {g}
-                    </span>
-                  ))}
-                  <button type="button" onClick={() => setIsEditModalOpen(true)} style={{ padding: "8px 18px", borderRadius: "20px", backgroundColor: "transparent", border: "1px dashed rgba(255,255,255,0.3)", fontSize: "12px", fontWeight: 700, color: "rgba(255,255,255,0.7)", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}>
-                    + Add More
-                  </button>
-                </div>
-              </div>
-              
-              <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-                <span style={{ fontSize: "11px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.15em", width: "100px", flexShrink: 0 }}>Platforms</span>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                  {dynamicPlatforms.map((p, index) => (
-                    <span key={p} style={{ padding: "8px 18px", borderRadius: "20px", backgroundColor: index === 0 ? "rgba(16, 185, 129, 0.1)" : "rgba(255,255,255,0.05)", border: index === 0 ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid rgba(255,255,255,0.05)", fontSize: "12px", fontWeight: 700, color: index === 0 ? "#4ade80" : "#fff", display: "flex", alignItems: "center", gap: "6px" }}>
-                      {index === 0 && <span>🏆</span>}
-                      {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* ── 5. ACHIEVEMENTS ── */}
-            <motion.div variants={itemVariants} style={{ marginTop: "24px" }}>
-              <h3 style={{ margin: "0 0 16px 0", fontSize: "18px", fontWeight: 900, color: "#fff", letterSpacing: "-0.02em" }}>Achievements</h3>
-              <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                {[
-                  { icon: "🏆", name: "First 10" },
-                  { icon: "🍿", name: "Weekend Binger" },
-                  { icon: "👻", name: "Night Owl" }
-                ].map((ach, i) => (
-                  <div key={i} style={{ padding: "10px 20px", borderRadius: "24px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)", display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span style={{ fontSize: "16px" }}>{ach.icon}</span>
-                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#fff" }}>{ach.name}</span>
+            {([{ label: "Favourite genres", entries: dynamicGenres }, { label: "Favourite platforms", entries: dynamicPlatforms }]).map(({ label, entries }) =>
+              Array.isArray(entries) && entries.length > 0 ? (
+                <motion.div variants={itemVariants} key={String(label)}>
+                  <h3 style={{ fontSize: 16, marginBottom: 12 }}>{label}</h3>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    {entries.slice(0, 5).map((name) => (
+                      <span key={name} style={{ padding: "8px 16px", borderRadius: 20, background: "#ffffff0c", fontSize: 13 }}>{name}</span>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </motion.div>
+                </motion.div>
+              ) : null
+            )}
+
+            {stats.watched >= 10 && (
+              <motion.div variants={itemVariants}>
+                <h3 style={{ margin: "0 0 16px", fontSize: 18 }}>Achievements</h3>
+                <span style={{ padding: "10px 20px", borderRadius: 24, background: "#ffffff0c", fontSize: 14 }}>
+                  🏆 First 10 titles watched
+                </span>
+              </motion.div>
+            )}
 
             {/* ── 6. SETTINGS MENUS ── */}
             <motion.div variants={itemVariants} style={{ marginTop: "32px", display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -498,7 +371,7 @@ export default function ProfileView() {
               </div>
 
               <motion.button type="button" onClick={handleSaveProfile} disabled={isSaving || usernameStatus === "taken" || usernameStatus === "invalid"} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} style={{ width: "100%", padding: "16px", borderRadius: "20px", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", color: "#fff", fontSize: "13px", fontWeight: 900, border: "none", marginTop: "24px", cursor: isSaving ? "wait" : "pointer", opacity: (usernameStatus === "taken" || usernameStatus === "invalid") ? 0.5 : 1 }}>
-                {isSaving ? "Saving to Neural Core..." : "Save Changes"}
+                {isSaving ? "Saving…" : "Save Changes"}
               </motion.button>
             </motion.div>
           </div>

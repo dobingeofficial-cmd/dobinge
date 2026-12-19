@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+import { TasteProvider } from "@/lib/recs/client";
 import DeveloperFooter from "@/components/ui/developer-footer";
 import FloatingNav from "@/components/ui/floating-nav";
 import AiAssistantModal from "@/components/ui/ai-assistant-modal";
@@ -44,7 +45,7 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
   }, [supabase.auth]);
 
   return (
-    // 🚨 THE HARD FIX: Changed root background to pure #000000
+    <TasteProvider key={user?.id || "guest"} uid={user?.id}>
     <div style={{ display: "flex", height: "100vh", width: "100vw", overflow: "hidden", backgroundColor: "#000000", color: "#ffffff" }}>
       
       <style dangerouslySetInnerHTML={{ __html: `
@@ -169,6 +170,7 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
       <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} onSelectMedia={setSelectedMedia} />
       <MediaModal isOpen={selectedMedia !== null} onClose={() => setSelectedMedia(null)} mediaId={selectedMedia ? selectedMedia.id : null} mediaType={selectedMedia?.mediaType || "movie"} />
     </div>
+    </TasteProvider>
   );
 }
 

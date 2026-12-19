@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 // Ensure these files actually exist in your project structure!
 import { processSwipe, SwipeActionType } from "@/lib/controllers/swipeController";
 import { useAuthModal } from "@/context/AuthModalContext";
-import { getGuestData, addGuestInteraction } from "@/lib/store/guestStore";
+import {useTaste,refreshTaste} from "@/lib/recs/client";
+import { addGuestInteraction } from "@/lib/store/guestStore";
 
 // 🚨 FIXED: We import our existing ModalContext instead of using props
 import { useModal } from "@/context/ModalContext";
@@ -32,12 +33,18 @@ type MediaTab = "movies" | "series" | "anime";
 // 🚨 FIXED: Removed custom props. A page.tsx component cannot accept custom props.
 export default function SwipePage() {
   const [activeTab, setActiveTab] = useState<MediaTab>("movies");
-  const [movies, setMovies] = useState<MovieItem[]>([]);
+  const [candidates, setMovies] = useState<MovieItem[]>([]);
   const [loading, setLoading] = useState(true);
   
   const [page, setPage] = useState(1);
   const [isFetchingNext, setIsFetchingNext] = useState(false);
-  const [isMemoryLoaded, setIsMemoryLoaded] = useState(false);
+  const {rank,taste,snooze,hidden,notice,loaded:isMemoryLoaded}=useTaste();
+  const ranked=React.useMemo(()=>rank(candidates),[rank,candidates]);
+  const movies=ranked.map(r=>r.item);
+  const [failure,setFailure]=useState("");
+  const request=useRef(0);
+  const excluded=useRef(taste.exclude);
+  useEffect(()=>{excluded.current=taste.exclude},[taste]);
   
   const [showPreferenceMenu, setShowPreferenceMenu] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -46,8 +53,6 @@ export default function SwipePage() {
   const { requireAuth } = useAuthModal();
   const { setSelectedMedia } = useModal(); // 🚨 FIXED: Tapping into global modal state
 
-  // EXCLUSION MEMORY MATRIX
-  const interactedIdsRef = useRef<Set<number>>(new Set());
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -57,54 +62,25 @@ export default function SwipePage() {
 
   const proxyUrl = typeof process !== "undefined" ? process.env.NEXT_PUBLIC_TMDB_PROXY_URL : "";
 
-  // ── 1. ESTABLISH OMNI-CHANNEL MEMORY (GUEST + SUPABASE) ──
-  useEffect(() => {
-    const loadOmniChannelMemory = async () => {
-      const memorySet = new Set<number>();
-
-      // A. Load Local Guest Memory First
-      const guestData = getGuestData();
-      guestData.interactions.forEach((item: any) => memorySet.add(item.media_id));
-
-      // B. Load Supabase Memory if Authenticated
-      const supabase = createClient();
-      const { data: authData } = await supabase.auth.getUser();
-      
-      if (authData?.user) {
-        const { data, error } = await supabase
-          .from("interactions")
-          .select("media_id")
-          .eq("user_id", authData.user.id);
-          
-        if (!error && data) {
-          data.forEach((item) => memorySet.add(item.media_id));
-        }
-      }
-
-      interactedIdsRef.current = memorySet;
-      setIsMemoryLoaded(true); 
-    };
-    loadOmniChannelMemory();
-  }, []);
-
-  // ── 2. RECOMMENDATION ENGINE (STRICT FILTERING VIA EDGE) ──
   const fetchSwipeData = useCallback(async (tab: MediaTab, targetPage: number, isLoadMore: boolean) => {
-    if (!proxyUrl) return;
+    if (!proxyUrl) {setLoading(false);setFailure("Catalogue unavailable.");return;}
+    const job=++request.current;
+    setFailure("");
 
     if (isLoadMore) setIsFetchingNext(true);
     else setLoading(true);
 
     try {
-      const pageOffset = Math.floor(interactedIdsRef.current.size / 20);
-      let fetchPage = targetPage === 1 ? targetPage + pageOffset : targetPage;
+      let fetchPage=targetPage;
       let validMovies: MovieItem[] = [];
 
-      while (validMovies.length < 10 && fetchPage <= 100) {
+      while (validMovies.length < 10 && fetchPage <= 100 && fetchPage < targetPage+4 && job===request.current) {
         let endpoint = `${proxyUrl}/api/discover/movie?sort_by=popularity.desc&page=${fetchPage}&vote_count.gte=150`;
         if (tab === "series") endpoint = `${proxyUrl}/api/discover/tv?sort_by=popularity.desc&page=${fetchPage}&vote_count.gte=50`;
         if (tab === "anime") endpoint = `${proxyUrl}/api/discover/movie?sort_by=popularity.desc&page=${fetchPage}&with_genres=16&with_original_language=ja`;
 
-        const res = await fetch(endpoint);
+        const res = await fetch(endpoint+"&include_adult=false");
+        if(!res.ok)throw Error("Catalogue unavailable");
         const data = await res.json();
         
         if (!data.results || data.results.length === 0) break;
@@ -115,26 +91,27 @@ export default function SwipePage() {
         }));
 
         // CRITICAL: Exclude EVERYTHING in the merged memory matrix
-        const unseenCards = structuralResults.filter((movie: MovieItem) => !interactedIdsRef.current.has(movie.id));
+        const unseenCards = structuralResults.filter((movie: MovieItem) => !excluded.current.has(movie.media_type+"-"+movie.id));
         validMovies = [...validMovies, ...unseenCards];
         
         fetchPage++;
       }
 
+      if(job!==request.current)return;
       setPage(fetchPage);
       setMovies((prev) => isLoadMore ? [...prev, ...validMovies] : validMovies);
     } catch (err) {
-      console.error("Discovery Engine Fault:", err);
+      if(job===request.current)setFailure("Couldn’t refresh the deck. Try again.");
     } finally {
-      setLoading(false);
-      setIsFetchingNext(false);
+      if(job===request.current){setLoading(false);setIsFetchingNext(false);}
     }
   }, [proxyUrl]);
 
   useEffect(() => {
     if (!isMemoryLoaded) return; 
-    setMovies([]);
+    setMovies([]); setShowPreferenceMenu(false);
     fetchSwipeData(activeTab, 1, false);
+    return ()=>{request.current++};
   }, [activeTab, isMemoryLoaded, fetchSwipeData]);
 
   // ── 3. DYNAMIC CONTROLLER EXECUTION FLOW ──
@@ -156,7 +133,7 @@ export default function SwipePage() {
         if (action === "WATCHED_NOT_LIKED") addGuestInteraction(currentMovie.id, mediaType, "watched");
       }
 
-      interactedIdsRef.current.add(currentMovie.id);
+      refreshTaste();
 
       if (movies.length <= 4 && !isFetchingNext) {
         setIsFetchingNext(true);
@@ -164,12 +141,12 @@ export default function SwipePage() {
       }
 
       setShowPreferenceMenu(false);
-      setMovies((prev) => prev.slice(1));
+      setMovies(prev=>prev.filter(m=>m.id!==currentMovie.id||m.media_type!==mediaType));
       x.set(0); 
       y.set(0);
 
     } catch (error) {
-      console.error("Action rejected by server:", error);
+      setFailure("Couldn’t save this change. Try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -179,12 +156,12 @@ export default function SwipePage() {
     if (movies.length === 0) return;
     
     // 🚨 FIXED: Dispatch to global Modal state
-    if (direction === "info") {
+    if (direction === "info" || direction === "up") {
       setSelectedMedia({ id: movies[0].id, mediaType: movies[0].media_type || "movie" });
       return;
     }
     if (direction === "undo") return setShowPreferenceMenu(false);
-    if (direction === "up" || direction === "watched_click") return setShowPreferenceMenu(true);
+    if (direction === "watched_click") return setShowPreferenceMenu(true);
 
     if (direction === "left") return executeController("DISLIKE"); 
     if (direction === "right") return requireAuth(() => executeController("WATCHLIST")); 
@@ -209,7 +186,7 @@ export default function SwipePage() {
     return (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: "11px", fontWeight: 900, color: "rgba(255,255,255,0.3)", letterSpacing: "0.2em", textTransform: "uppercase" }}>
-          Calibrating Swipe Engine...
+          Finding your next pick…
         </span>
       </div>
     );
@@ -263,7 +240,7 @@ export default function SwipePage() {
                 <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "20px", background: "linear-gradient(to top, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.85) 45%, transparent 100%)", pointerEvents: "none" }}>
                   <h2 style={{ fontSize: "1.6rem", fontWeight: 900, marginBottom: "8px", lineHeight: "1.1", color: "#fff" }}>{movie.title || movie.name}</h2>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "10px", color: "rgba(255,255,255,0.7)", fontWeight: 600, marginBottom: "12px" }}>
-                    <span>{movie.release_date?.split("-")[0] || movie.first_air_date?.split("-")[0] || "2026"}</span>
+                    <span>{movie.release_date?.split("-")[0] || movie.first_air_date?.split("-")[0] || "Year unknown"}</span>
                     <span>&bull;</span><span style={{ color: "#c084fc", background: "rgba(168,85,247,0.15)", padding: "4px 8px", borderRadius: "10px" }}>Trending</span>
                   </div>
                   <p style={{ fontSize: "11px", color: "rgba(255,255,255,0.65)", lineHeight: 1.4, marginBottom: "16px", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{movie.overview}</p>
@@ -288,8 +265,18 @@ export default function SwipePage() {
         </AnimatePresence>
       </div>
 
+      {ranked[0]&&!showPreferenceMenu&&<div style={{position:"relative",zIndex:3,maxWidth:440,textAlign:"center",marginTop:18}}>
+        <p style={{color:"#d4c7e0",fontSize:14,lineHeight:1.5,margin:"0 0 8px"}}>{ranked[0].reason}</p>
+        <button type="button" disabled={isProcessing} style={{cursor:"pointer",background:"#21152b",border:"1px solid #af8cce55",borderRadius:22,padding:"10px 18px",color:"#e6cfff",fontFamily:"inherit"}} onClick={()=>{
+           snooze(movies[0].media_type+"-"+movies[0].id)
+           if(movies.length<=4&&!isFetchingNext)void fetchSwipeData(activeTab,page,true)
+        }}>Not tonight</button>
+      </div>}
+      {(!movies.length||failure)&&<div style={{zIndex:4,textAlign:"center"}}><p>{failure||"No more picks in this batch."}</p><button type="button" style={{cursor:"pointer",color:"#d6baff",background:"transparent",padding:12}} onClick={()=>fetchSwipeData(activeTab,page>100?1:page,true)}>Try more titles</button></div>}
+      <div role="status" style={{zIndex:4,fontSize:13,color:"#cdbcdc",marginTop:6}}>{notice} {Object.keys(hidden).length>0&&<button type="button" style={{background:"none",border:0,color:"#d6aeff",cursor:"pointer",padding:8}} onClick={()=>snooze()}>Restore skipped titles</button>}</div>
+
       {/* ── BUTTONS BAR SYSTEM DOCK ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: "20px", marginTop: "44px", zIndex: 100, position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "20px", marginTop: "12px", zIndex: 100, position: "relative" }}>
         <AnimatePresence mode="wait">
           {!showPreferenceMenu ? (
             <motion.div key="standard-dock" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} style={{ display: "flex", alignItems: "center", gap: "20px" }}>

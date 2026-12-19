@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import PremiumMediaCard from "@/components/ui/PremiumMediaCard";
+import {refreshTaste} from "@/lib/recs/client";
 import { useModal } from "@/context/ModalContext";
 
 interface SavedMedia {
@@ -251,6 +252,7 @@ export default function SavedView() {
       storage.interactions = [newItem, ...filtered];
       localStorage.setItem("dobinge_guest", JSON.stringify(storage));
     }
+    refreshTaste();
   };
 
   const handleRemoveItem = async (mediaId: number, e: React.MouseEvent) => {
@@ -268,6 +270,7 @@ export default function SavedView() {
       );
       localStorage.setItem("dobinge_guest", JSON.stringify(storage));
     }
+    refreshTaste();
   };
 
   const toggleSection = (id: string) => {
@@ -866,7 +869,7 @@ export default function SavedView() {
                       letterSpacing: "0.1em",
                     }}
                   >
-                    No signals found in neural core
+                    No matching titles
                   </div>
                 ) : (
                   <div
