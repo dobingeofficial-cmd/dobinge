@@ -34,7 +34,7 @@ export function TasteDNA() {
     loaded,
   } = useTaste();
   return (
-    <section className={styles.dna}>
+    <section data-glass="panel" className={styles.dna}>
       <h3>
         <Sparkles size={18} aria-hidden /> Taste DNA
       </h3>
@@ -68,7 +68,7 @@ export function TasteDNA() {
         </p>
       )}
       {Object.keys(hidden).length > 0 && (
-        <button className={styles.button} onClick={() => snooze()}>
+        <button data-glass="button" className={styles.button} onClick={() => snooze()}>
           <RotateCcw size={16} />
           Restore skipped titles ({Object.keys(hidden).length})
         </button>
@@ -150,7 +150,7 @@ export function Tonight({
   const result = pick && !taste.exclude.has(keyOf(pick)) ? pick : null;
   const count = Object.keys(hidden).length;
   return (
-    <section className={styles.panel} aria-label="Pick for me">
+    <section data-glass="panel" className={styles.panel} aria-label="Pick for me">
       <div className={styles.head}>
         <div className={styles.icon}>
           <Sparkles size={23} />
@@ -163,7 +163,7 @@ export function Tonight({
               : "Tell us what fits tonight. We’ll choose one title."}
           </p>
         </div>
-        <button
+        <button data-glass="button"
           className={styles.button}
           aria-expanded={expanded}
           onClick={() => {
@@ -195,7 +195,7 @@ export function Tonight({
           <div className={styles.inputs}>
             <label>
               Format
-              <select
+              <select data-glass="input"
                 value={filters.type}
                 onChange={(e) => change({ type: e.target.value as Category })}
               >
@@ -206,7 +206,7 @@ export function Tonight({
             </label>
             <label>
               Mood
-              <select
+              <select data-glass="input"
                 value={filters.feeling}
                 onChange={(e) => change({ feeling: e.target.value })}
               >
@@ -217,7 +217,7 @@ export function Tonight({
             </label>
             <label>
               Time available
-              <select
+              <select data-glass="input"
                 value={filters.limit}
                 onChange={(e) => change({ limit: +e.target.value })}
               >
@@ -230,7 +230,7 @@ export function Tonight({
             </label>
             <label>
               Watching with
-              <select
+              <select data-glass="input"
                 value={filters.group}
                 onChange={(e) => change({ group: e.target.value })}
               >
@@ -241,7 +241,7 @@ export function Tonight({
             </label>
             <label>
               Streaming in {filters.region}
-              <select
+              <select data-glass="input"
                 value={filters.service}
                 onChange={(e) => change({ service: +e.target.value })}
               >
@@ -290,7 +290,7 @@ export function Tonight({
                     <b>Why this pick? </b>
                     {taste.why(result)}
                   </p>
-                  <button
+                  <button data-glass="button"
                     className={styles.button}
                     onClick={() => open(webTitle(result))}
                   >
@@ -302,7 +302,7 @@ export function Tonight({
             {message && <p>{message}</p>}
           </div>
           <div className={styles.actions}>
-            <button
+            <button data-glass="selected"
               className={styles.primary}
               disabled={busy || !loaded}
               onClick={draw}
@@ -315,7 +315,7 @@ export function Tonight({
                   : "Find my pick"}
             </button>
             {result && (
-              <button
+              <button data-glass="button"
                 className={styles.button}
                 disabled={busy}
                 onClick={() => {
@@ -335,7 +335,7 @@ export function Tonight({
         <div className={styles.actions}>
           <p role="status">{notice || count + " hidden for tonight"}</p>
           {count > 0 && (
-            <button
+            <button data-glass="button"
               className={styles.button}
               onClick={() => {
                 snooze();

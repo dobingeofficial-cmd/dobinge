@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import { useRegion } from "@/hooks/useRegion";
 
 function RegionToggle() {
@@ -21,33 +20,10 @@ function RegionToggle() {
   };
 
   return (
-    <div style={{ position: "relative", width: "40px", height: "40px", pointerEvents: "auto" }}>
-      {/* Visual Element matching the Premium Nav Icons */}
-      <motion.div
-        whileHover={{ scale: 1.15, backgroundColor: "rgba(168, 85, 247, 0.15)", borderColor: "rgba(168, 85, 247, 0.4)" }}
-        whileTap={{ scale: 0.9 }}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "40px",
-          height: "40px",
-          borderRadius: "50%",
-          backgroundColor: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.08)",
-          color: "#fff",
-          fontSize: "18px",
-          cursor: "pointer",
-          transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-          boxShadow: "0 4px 10px rgba(0,0,0,0.3)"
-        }}
-        title="Active Viewing Region"
-      >
-        {flagMap[countryCode] || "🌍"}
-      </motion.div>
-
-      {/* Invisible Native Select for accessibility and native mobile UI */}
+    <div className="db-region" data-glass="region">
+      <span aria-hidden="true">{flagMap[countryCode] || "🌍"}</span>
       <select
+        aria-label="Viewing region"
         value={countryCode}
         onChange={(e) => setCountryCode(e.target.value)}
         style={{
@@ -104,82 +80,20 @@ export default function FloatingNav() {
   ];
 
   return (
-    <div 
-      style={{
-        position: "fixed", 
-        top: 0,
-        left: 0,
-        bottom: 0,
-        height: "100vh", 
-        width: "80px", 
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        paddingLeft: "12px", 
-        zIndex: 2147483647,
-        pointerEvents: "none", 
-        backgroundColor: "transparent",
-        
-        /* 🚨 THE HARDWARE ACCELERATION ANCHOR (KILLS SCROLLING) 🚨 */
-        overflow: "hidden",
-        touchAction: "none",
-        transform: "translateZ(0)", 
-        WebkitTransform: "translateZ(0)",
-      }}
-    >
-      {/* 💎 THE LIQUID GLASS PILL CONTAINER 💎 */}
-      <div
-        style={{
-          pointerEvents: "auto", 
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "32px",
-          padding: "36px 0",
-          width: "56px",
-          borderRadius: "40px",
-          backgroundColor: "rgba(255, 255, 255, 0.015)",
-          border: "1px solid rgba(255, 255, 255, 0.05)",
-          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05), inset 0 -1px 1px rgba(168, 85, 247, 0.05)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-        }}
-      >
-        {navItems.map((item) => {
-          const isActive = item.path === "/home" ? pathname === "/home" : pathname.startsWith(item.path);
-
-          return (
-            <Link key={item.id} href={item.path} style={{ textDecoration: "none", outline: "none" }}>
-              <motion.div
-                whileHover={{ scale: 1.15, color: "rgba(255, 255, 255, 0.9)" }}
-                whileTap={{ scale: 0.9 }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-                  color: isActive ? "#c084fc" : "rgba(255, 255, 255, 0.35)",
-                  filter: isActive ? "drop-shadow(0 0 12px rgba(168, 85, 247, 0.6))" : "none",
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "50%",
-                  backgroundColor: isActive ? "rgba(168, 85, 247, 0.1)" : "transparent",
-                }}
-              >
-                {item.icon}
-              </motion.div>
-            </Link>
-          );
-        })}
-
-        {/* Minimal Divider */}
-        <div style={{ width: "24px", height: "1px", backgroundColor: "rgba(255,255,255,0.1)", borderRadius: "1px" }} />
-        
-        {/* Region Selector Component */}
-        <RegionToggle />
-      </div>
-    </div>
+    <nav className="db-rail" data-glass="rail" aria-label="Main">
+      {navItems.map((item) => {
+        const active = item.path === "/home" ? pathname === "/home" : pathname.startsWith(item.path);
+        const label = item.id[0].toUpperCase() + item.id.slice(1);
+        return (
+          <Link key={item.id} href={item.path} title={label} aria-label={label}
+            aria-current={active ? "page" : undefined}
+            data-glass={active ? "selected" : "nav"}>
+            {item.icon}
+          </Link>
+        );
+      })}
+      <span className="db-divider" />
+      <RegionToggle />
+    </nav>
   );
 }

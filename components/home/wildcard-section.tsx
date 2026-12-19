@@ -106,6 +106,7 @@ export default function WildcardSection({
 
   return (
     <motion.div
+      className="db-wildcard"
       initial={{ opacity: 0, y: 40, scale: 0.98 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, margin: "-100px" }}
@@ -142,7 +143,7 @@ export default function WildcardSection({
               allowFullScreen
               style={{ objectFit: "cover", width: "100%", height: "100%", border: "none" }}
             />
-            <button
+            <button data-glass="orb"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -202,8 +203,8 @@ export default function WildcardSection({
         </div>
       </div>
 
-      <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 20, pointerEvents: "none" }}>
-        <motion.button
+      <div className="db-shuffle" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 20, pointerEvents: "none" }}>
+        <motion.button data-glass="accent"
           onClick={handleSurpriseMe}
           disabled={isWildcardTransitioning}
           whileHover={{ scale: 1.05, boxShadow: "0 0 35px rgba(168, 85, 247, 0.45)" }}
@@ -236,7 +237,7 @@ export default function WildcardSection({
         </motion.button>
       </div>
 
-      <div style={{ position: "absolute", bottom: "32px", left: "32px", maxWidth: "60%", zIndex: 30, pointerEvents: "none" }}>
+      <div className="db-wildcard-copy" style={{ position: "absolute", bottom: "32px", left: "32px", maxWidth: "60%", zIndex: 30, pointerEvents: "none" }}>
         <AnimatePresence mode="wait">
           <motion.div
             key={`meta-${wildcardMovie?.id}`}
@@ -305,7 +306,7 @@ export default function WildcardSection({
             <div style={{ display: "flex", gap: "12px", marginTop: "24px", pointerEvents: "auto", position: "relative", zIndex: 50 }}>
               
               {/* 🚀 CENTRALIZED USE PROVIDER ACTION TRIGGER 🚀 */}
-              <motion.button
+              <motion.button data-glass="play"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -338,7 +339,7 @@ export default function WildcardSection({
                 Play Now
               </motion.button>
 
-              <motion.button
+              <motion.button data-glass="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -363,7 +364,7 @@ export default function WildcardSection({
               >
                 More Info
               </motion.button>
-              <motion.button
+              <motion.button data-glass="button"
                 onClick={handlePlayTrailer}
                 disabled={isFetchingTrailer}
                 whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.4)" }}
@@ -394,9 +395,9 @@ export default function WildcardSection({
         </AnimatePresence>
       </div>
 
-      <div style={{ position: "absolute", right: "32px", top: "50%", transform: "translateY(-50%)", maxWidth: "300px", zIndex: 10, display: "flex", flexDirection: "column", gap: "24px", pointerEvents: "none" }}>
+      <div className="db-wildcard-reason" style={{ position: "absolute", right: "32px", top: "50%", transform: "translateY(-50%)", maxWidth: "300px", zIndex: 10, display: "flex", flexDirection: "column", gap: "24px", pointerEvents: "none" }}>
         <AnimatePresence mode="wait">
-          <motion.div
+          <motion.div data-glass="panel"
             key={`reason-${wildcardMovie?.id}`}
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -413,7 +414,7 @@ export default function WildcardSection({
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
               <div style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#a855f7", boxShadow: "0 0 10px #a855f7" }} />
-              <span style={{ fontSize: "9px", fontWeight: 800, color: "#a855f7", textTransform: "uppercase", letterSpacing: "0.15em" }}>Why this pick?</span>
+              <span style={{ fontSize: "9px", fontWeight: 800, color: "#e2c9ff", textTransform: "uppercase", letterSpacing: "0.15em" }}>Why this pick?</span>
             </div>
             <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "#ffffff", lineHeight: 1.6, letterSpacing: "-0.01em" }}>
               "{wildcardReason}"

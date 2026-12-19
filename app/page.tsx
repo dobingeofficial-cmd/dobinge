@@ -121,7 +121,7 @@ export default function LandingView() {
         <div ref={logoRef} onClick={handleProceed} style={{ pointerEvents: "auto", cursor: "pointer" }}>
           <h1 style={{ fontSize: "1.6rem", fontWeight: 900, letterSpacing: "-0.04em", margin: 0 }}><span style={{ color: "#E5E7EB" }}>Do</span><span style={{ color: "#a855f7", filter: "drop-shadow(0 0 10px rgba(168,85,247,0.4))" }}>Binge</span></h1>
         </div>
-        <button ref={skipRef} onClick={handleProceed} disabled={isAuthenticating} style={{ pointerEvents: "auto", padding: "10px 24px", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", backdropFilter: "blur(12px)", color: "#ffffff", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", fontSize: "0.75rem", cursor: isAuthenticating ? "wait" : "pointer", transition: "all 0.3s ease" }}>
+        <button data-glass="button" ref={skipRef} onClick={handleProceed} disabled={isAuthenticating} style={{ pointerEvents: "auto", padding: "10px 24px", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", backdropFilter: "blur(12px)", color: "#ffffff", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", fontSize: "0.75rem", cursor: isAuthenticating ? "wait" : "pointer", transition: "all 0.3s ease" }}>
           {isAuthenticating ? "Loading..." : "Skip Intro"}
         </button>
       </div>
@@ -134,7 +134,7 @@ export default function LandingView() {
 
       {/* Bottom CTA UI */}
       <div ref={buttonRef} style={{ position: "absolute", bottom: "max(15%, 68px)", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 50, pointerEvents: "none" }}>
-        <button onClick={handleProceed} disabled={isAuthenticating} style={{ pointerEvents: "auto", padding: "16px 48px", borderRadius: "32px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 4px 20px rgba(0,0,0,0.4)", backdropFilter: "blur(20px)", color: "#ffffff", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", fontSize: "0.85rem", cursor: isAuthenticating ? "wait" : "pointer", display: "flex", alignItems: "center", gap: "10px", transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)" }}>
+        <button data-glass="accent" onClick={handleProceed} disabled={isAuthenticating} style={{ pointerEvents: "auto", padding: "16px 48px", borderRadius: "32px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 4px 20px rgba(0,0,0,0.4)", backdropFilter: "blur(20px)", color: "#ffffff", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", fontSize: "0.85rem", cursor: isAuthenticating ? "wait" : "pointer", display: "flex", alignItems: "center", gap: "10px", transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)" }}>
           {isAuthenticating ? "Loading..." : "Discover"} <span style={{ fontSize: "13px", color: "#c084fc", fontWeight: 400 }}>→</span>
         </button>
       </div>

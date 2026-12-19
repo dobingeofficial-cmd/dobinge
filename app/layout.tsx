@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Sora } from "next/font/google";
 import "./globals.css";
+import "./cinema.css";
 
 // 🚨 ARCHITECTURAL FIX: Instantiate Sora with exact weights and CSS variable injection
 const sora = Sora({

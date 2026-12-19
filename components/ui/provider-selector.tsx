@@ -42,7 +42,7 @@ export default function ProviderSelector({ providers, onSelect, onClose }: Provi
           gap: "24px"
         }}
       >
-        <button
+        <button data-glass="orb"
           onClick={onClose}
           style={{
             position: "absolute",
@@ -84,7 +84,7 @@ export default function ProviderSelector({ providers, onSelect, onClose }: Provi
             const pLogo = (provider as any).logoPath || (provider as any).logo_path || (provider as any).logo;
 
             return (
-              <motion.button
+              <motion.button data-glass="button"
                 key={pId}
                 onClick={() => onSelect(provider)}
                 whileHover={{ scale: 1.02, backgroundColor: "rgba(168, 85, 247, 0.15)", borderColor: "rgba(168, 85, 247, 0.4)" }}

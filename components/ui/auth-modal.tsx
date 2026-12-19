@@ -282,7 +282,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
               alignItems: "center",
             }}
           >
-            <button
+            <button data-glass="orb"
               onClick={onClose}
               style={{
                 position: "absolute",
@@ -315,7 +315,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             </p>
 
             {mode !== "forgot" && (
-              <button
+              <button data-glass="button"
                 onClick={handleGoogleLogin}
                 type="button"
                 style={{
@@ -378,7 +378,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 )}
               </AnimatePresence>
 
-              <button type="submit" disabled={loading} style={{ width: "100%", height: "48px", borderRadius: "14px", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", border: "none", color: "#ffffff", fontSize: "12px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer", boxShadow: "0 10px 25px rgba(168, 85, 247, 0.35)", marginTop: "4px", transition: "all 0.2s ease" }}>
+              <button data-glass="selected" type="submit" disabled={loading} style={{ width: "100%", height: "48px", borderRadius: "14px", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", border: "none", color: "#ffffff", fontSize: "12px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer", boxShadow: "0 10px 25px rgba(168, 85, 247, 0.35)", marginTop: "4px", transition: "all 0.2s ease" }}>
                 {loading ? "Authenticating..." : mode === "signin" ? "Sign In" : mode === "signup" ? "Create Account" : "Send Reset Link"}
               </button>
             </form>
@@ -401,7 +401,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
               <div style={{ width: "100%", height: "1px", backgroundColor: "rgba(255,255,255,0.06)", margin: "8px 0" }} />
 
-              <button onClick={handleContinueAsGuest} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.6)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "color 0.2s ease" }}>
+              <button data-glass="link" onClick={handleContinueAsGuest} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.6)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "color 0.2s ease" }}>
                 Continue as Guest →
               </button>
             </div>

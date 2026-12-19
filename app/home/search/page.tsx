@@ -92,7 +92,7 @@ export default function SearchMatrix() {
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", alignItems: "center" }}>
           
           {/* LIQUID GLASS INPUT */}
-          <motion.div 
+          <motion.div data-glass="search"
             animate={{ 
               boxShadow: isFocused 
                 ? "0 0 40px rgba(168, 85, 247, 0.2), inset 0 1px 1px rgba(255,255,255,0.1)" 
@@ -128,7 +128,7 @@ export default function SearchMatrix() {
 
             <AnimatePresence>
               {query && (
-                <motion.div
+                <motion.button aria-label="Clear search" data-glass="orb"
                   initial={{ opacity: 0, scale: 0.5, rotate: -90 }}
                   animate={{ opacity: 1, scale: 1, rotate: 0 }}
                   exit={{ opacity: 0, scale: 0.5, rotate: 90 }}
@@ -140,7 +140,7 @@ export default function SearchMatrix() {
                   }}
                 >
                   <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </motion.div>
+                </motion.button>
               )}
             </AnimatePresence>
           </motion.div>
@@ -153,7 +153,7 @@ export default function SearchMatrix() {
                 style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "center", maxWidth: "600px", marginTop: "16px" }}
               >
                 {trendingVibes.map((vibe) => (
-                  <motion.div
+                  <motion.button data-glass="button"
                     key={vibe} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(192,132,252,0.3)" }} whileTap={{ scale: 0.95 }}
                     onClick={() => { setQuery(vibe); inputRef.current?.focus(); }}
                     style={{
@@ -164,7 +164,7 @@ export default function SearchMatrix() {
                     }}
                   >
                     {vibe}
-                  </motion.div>
+                  </motion.button>
                 ))}
               </motion.div>
             )}

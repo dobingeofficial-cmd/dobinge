@@ -26,7 +26,7 @@ export default function DeveloperFooter({ onBackToTop }: { onBackToTop: () => vo
           <span>Swipe. Discover. Binge.</span>
         </div>
         <Credit />
-        <button className={styles.top} type="button" onClick={onBackToTop}>
+        <button data-glass="back" className={styles.top} type="button" onClick={onBackToTop}>
           Back to top
           <span><ArrowUp size={18} aria-hidden="true" /></span>
         </button>

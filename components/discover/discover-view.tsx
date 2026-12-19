@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeaturedBackdrop } from "@/components/home/cinema-stage";
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -274,6 +275,8 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
 
   // --- UI HELPERS ---
   const heroMatch = recommendations.length > 0 ? recommendations[0] : null;
+  const heroPath = heroMatch?.backdrop_path || heroMatch?.poster_path;
+  useFeaturedBackdrop(status === "success" && heroPath ? `https://image.tmdb.org/t/p/original${heroPath}` : "");
   const gridMatches = recommendations.length > 1 ? recommendations.slice(1) : [];
 
   const getReasonString = () => {
@@ -309,8 +312,8 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
       }}>
         
         {/* Sticky Header */}
-        <div style={{ padding: "40px 40px 20px 40px", position: "sticky", top: 0, background: "linear-gradient(to bottom, rgba(5,0,10,1) 80%, transparent)", zIndex: 30 }}>
-          <motion.button onClick={() => router.push('/home')} whileHover={{ x: -4, color: "#fff" }} style={{ display: "flex", alignItems: "center", gap: "8px", background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", padding: 0, marginBottom: "24px" }}>
+        <div style={{ padding: "40px 40px 20px 40px", position: "sticky", top: 0, background: "linear-gradient(to bottom, rgba(20,18,30,.83) 80%, transparent)", zIndex: 30 }}>
+          <motion.button data-glass="link" onClick={() => router.push('/home')} whileHover={{ x: -4, color: "#fff" }} style={{ display: "flex", alignItems: "center", gap: "8px", background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", padding: 0, marginBottom: "24px" }}>
             <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg> Home
           </motion.button>
           <h1 style={{ fontSize: "24px", fontWeight: 900, color: "#fff", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px 0" }}>Discovery Engine</h1>
@@ -329,7 +332,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
                 {lovedTitles.map(t => (
                   <span key={t.id} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 12px", borderRadius: "8px", background: "rgba(168,85,247,0.2)", border: "1px solid rgba(168,85,247,0.4)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>
                     ❤️ {t.title || t.name} 
-                    <button onClick={() => removeLovedTitle(t.id)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", padding: 0, marginLeft: "4px" }}>✕</button>
+                    <button data-glass="mini" onClick={() => removeLovedTitle(t.id)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", padding: 0, marginLeft: "4px" }}>✕</button>
                   </span>
                 ))}
               </div>
@@ -359,7 +362,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
                 <label style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em" }}>What did you love about it? (Optional)</label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
                   {TRAITS.map(t => (
-                    <button key={t} onClick={() => toggleTrait(t)} style={{ padding: "6px 10px", borderRadius: "12px", background: selectedTraits.includes(t) ? "rgba(255,255,255,0.1)" : "transparent", border: "1px solid", borderColor: selectedTraits.includes(t) ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.05)", color: selectedTraits.includes(t) ? "#fff" : "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
+                    <button data-glass={selectedTraits.includes(t) ? "selected" : "tab"} key={t} onClick={() => toggleTrait(t)} style={{ padding: "6px 10px", borderRadius: "12px", background: selectedTraits.includes(t) ? "rgba(255,255,255,0.1)" : "transparent", border: "1px solid", borderColor: selectedTraits.includes(t) ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.05)", color: selectedTraits.includes(t) ? "#fff" : "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
                       {t}
                     </button>
                   ))}
@@ -373,7 +376,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
             <label style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em" }}>What are we watching?</label>
             <div style={{ display: "flex", gap: "8px" }}>
               {TYPES.map(t => (
-                <button key={t.id} onClick={() => toggleType(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "12px", background: selectedTypes.includes(t.id) ? "rgba(168,85,247,0.15)" : "rgba(255,255,255,0.02)", border: "1px solid", borderColor: selectedTypes.includes(t.id) ? "rgba(168,85,247,0.4)" : "rgba(255,255,255,0.05)", color: selectedTypes.includes(t.id) ? "#fff" : "rgba(255,255,255,0.5)", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", cursor: "pointer", transition: "all 0.2s" }}>
+                <button data-glass={selectedTypes.includes(t.id) ? "selected" : "tab"} key={t.id} onClick={() => toggleType(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "12px", background: selectedTypes.includes(t.id) ? "rgba(168,85,247,0.15)" : "rgba(255,255,255,0.02)", border: "1px solid", borderColor: selectedTypes.includes(t.id) ? "rgba(168,85,247,0.4)" : "rgba(255,255,255,0.05)", color: selectedTypes.includes(t.id) ? "#fff" : "rgba(255,255,255,0.5)", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", cursor: "pointer", transition: "all 0.2s" }}>
                   <span>{t.icon}</span> {t.label}
                 </button>
               ))}
@@ -385,7 +388,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
             <label style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em" }}>What kind of experience?</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {GENRES.map(g => (
-                <button key={g.id} onClick={() => toggleGenre(g.id)} style={{ padding: "8px 14px", borderRadius: "20px", background: selectedGenres.includes(g.id) ? "rgba(168,85,247,0.15)" : "transparent", border: "1px solid", borderColor: selectedGenres.includes(g.id) ? "rgba(168,85,247,0.4)" : "rgba(255,255,255,0.1)", color: selectedGenres.includes(g.id) ? "#fff" : "rgba(255,255,255,0.6)", fontSize: "11px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
+                <button data-glass={selectedGenres.includes(g.id) ? "selected" : "tab"} key={g.id} onClick={() => toggleGenre(g.id)} style={{ padding: "8px 14px", borderRadius: "20px", background: selectedGenres.includes(g.id) ? "rgba(168,85,247,0.15)" : "transparent", border: "1px solid", borderColor: selectedGenres.includes(g.id) ? "rgba(168,85,247,0.4)" : "rgba(255,255,255,0.1)", color: selectedGenres.includes(g.id) ? "#fff" : "rgba(255,255,255,0.6)", fontSize: "11px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
                   {g.name}
                 </button>
               ))}
@@ -414,7 +417,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
             <label style={{ fontSize: "10px", fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Sort By</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {SORTS.map(s => (
-                <button key={s.id} onClick={() => setSortBy(s.id)} style={{ padding: "8px 14px", borderRadius: "20px", background: sortBy === s.id ? "rgba(255,255,255,0.1)" : "transparent", border: "1px solid", borderColor: sortBy === s.id ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.05)", color: sortBy === s.id ? "#fff" : "rgba(255,255,255,0.4)", fontSize: "11px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
+                <button data-glass={sortBy === s.id ? "selected" : "tab"} key={s.id} onClick={() => setSortBy(s.id)} style={{ padding: "8px 14px", borderRadius: "20px", background: sortBy === s.id ? "rgba(255,255,255,0.1)" : "transparent", border: "1px solid", borderColor: sortBy === s.id ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.05)", color: sortBy === s.id ? "#fff" : "rgba(255,255,255,0.4)", fontSize: "11px", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>
                   {s.label}
                 </button>
               ))}
@@ -423,7 +426,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
 
           {/* FIND MY WATCH CTA */}
           <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginTop: "10px" }}>
-            <motion.button 
+            <motion.button data-glass="selected"
               whileHover={{ scale: 1.02, boxShadow: "0 0 30px rgba(168,85,247,0.3)" }} whileTap={{ scale: 0.98 }}
               onClick={handleInitialScan}
               style={{ width: "100%", padding: "18px", borderRadius: "16px", background: "linear-gradient(135deg, #a855f7, #7e22ce)", border: "none", color: "#fff", fontSize: "13px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.15em", cursor: "pointer", boxShadow: "0 10px 20px rgba(168,85,247,0.2)" }}
@@ -431,7 +434,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
               {isScanning && !hasScanned ? "Calibrating..." : "Find My Watch"}
             </motion.button>
 
-            <button onClick={resetAll} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.3)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "color 0.2s" }}>
+            <button data-glass="link" onClick={resetAll} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.3)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "color 0.2s" }}>
               Reset Configuration
             </button>
           </div>
@@ -495,10 +498,10 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
                       <p style={{ margin: "0 0 32px 0", fontSize: "14px", color: "rgba(255,255,255,0.6)", maxWidth: "80%", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.6 }}>{heroMatch.overview}</p>
                       
                       <div style={{ display: "flex", gap: "16px" }}>
-                        <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => onSelectMedia?.({ ...heroMatch, mediaType: heroMatch.media_type || "movie" })} style={{ padding: "14px 32px", borderRadius: "30px", background: "#fff", color: "#000", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", border: "none", cursor: "pointer", boxShadow: "0 0 20px rgba(255,255,255,0.3)" }}>
+                        <motion.button data-glass="play" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => onSelectMedia?.({ ...heroMatch, mediaType: heroMatch.media_type || "movie" })} style={{ padding: "14px 32px", borderRadius: "30px", background: "#fff", color: "#000", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", border: "none", cursor: "pointer", boxShadow: "0 0 20px rgba(255,255,255,0.3)" }}>
                           Explore Title
                         </motion.button>
-                        <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={resetAll} style={{ padding: "14px 32px", borderRadius: "30px", background: "rgba(255,255,255,0.05)", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", backdropFilter: "blur(10px)" }}>
+                        <motion.button data-glass="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={resetAll} style={{ padding: "14px 32px", borderRadius: "30px", background: "rgba(255,255,255,0.05)", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", backdropFilter: "blur(10px)" }}>
                           Not For Me
                         </motion.button>
                       </div>
@@ -524,7 +527,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
               {/* LOAD MORE BUTTON */}
               {hasMore && (
                 <div style={{ display: "flex", justifyContent: "center", marginTop: "40px", paddingBottom: "24px" }}>
-                  <motion.button whileHover={{ scale: 1.05, backgroundColor: "rgba(168, 85, 247, 0.2)" }} whileTap={{ scale: 0.95 }} onClick={loadMore} disabled={isScanning} style={{ padding: "14px 36px", borderRadius: "30px", border: "1px solid rgba(192, 132, 252, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.1)", color: "#fff", fontSize: "12px", fontWeight: 900, cursor: "pointer", backdropFilter: "blur(12px)", transition: "all 0.2s", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                  <motion.button data-glass="accent" whileHover={{ scale: 1.05, backgroundColor: "rgba(168, 85, 247, 0.2)" }} whileTap={{ scale: 0.95 }} onClick={loadMore} disabled={isScanning} style={{ padding: "14px 36px", borderRadius: "30px", border: "1px solid rgba(192, 132, 252, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.1)", color: "#fff", fontSize: "12px", fontWeight: 900, cursor: "pointer", backdropFilter: "blur(12px)", transition: "all 0.2s", textTransform: "uppercase", letterSpacing: "0.1em" }}>
                     {isScanning ? "Scanning Deep Core..." : "Load More"}
                   </motion.button>
                 </div>
@@ -538,7 +541,7 @@ export default function DiscoverView({ onSelectMedia }: { onSelectMedia?: (media
             <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
               <span style={{ fontSize: "48px", marginBottom: "16px", opacity: 0.5 }}>🛰️</span>
               <p style={{ margin: 0, color: "rgba(255,255,255,0.6)", fontSize: "14px", fontWeight: 600 }}>We drifted too far into the void.<br/>No exact matches found for these strict parameters.</p>
-              <button onClick={() => setStatus("idle")} style={{ marginTop: "24px", padding: "10px 20px", borderRadius: "20px", background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", fontSize: "11px", fontWeight: 800, cursor: "pointer", textTransform: "uppercase", letterSpacing: "0.05em" }}>Adjust Calibration</button>
+              <button data-glass="button" onClick={() => setStatus("idle")} style={{ marginTop: "24px", padding: "10px 20px", borderRadius: "20px", background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", fontSize: "11px", fontWeight: 800, cursor: "pointer", textTransform: "uppercase", letterSpacing: "0.05em" }}>Adjust Calibration</button>
             </motion.div>
           )}
 

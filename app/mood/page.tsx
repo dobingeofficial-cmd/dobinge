@@ -113,7 +113,7 @@ export default function MoodPage() {
               const floatDelay = (index % 5) * 0.2;
 
               return (
-                <motion.button
+                <motion.button data-glass={isSelected ? "selected" : "tab"}
                   key={mood}
                   onClick={() => toggleMood(mood)}
                   layout
@@ -152,7 +152,7 @@ export default function MoodPage() {
       <AnimatePresence>
         {selectedMoods.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} style={{ position: "fixed", bottom: "40px", zIndex: 50, width: "100%", maxWidth: "300px", padding: "0 24px", boxSizing: "border-box" }}>
-            <button
+            <button data-glass="selected"
               onClick={handleConfirmVibes}
               disabled={isProcessing}
               style={{

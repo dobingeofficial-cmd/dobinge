@@ -199,7 +199,7 @@ export default function FavoritesPage() {
         {/* ── LIQUID GLASS TAB BAR ── */}
         <div style={{ display: "flex", gap: "8px", overflowX: "auto", width: "100%", paddingBottom: "12px", marginBottom: "20px", scrollbarWidth: "none" }} className="hide-scrollbar">
           {(["movies", "series", "anime", "watched"] as Tab[]).map((tab) => (
-            <button key={tab} onClick={() => { setActiveTab(tab); setSearchQuery(""); }} style={{ padding: "10px 20px", borderRadius: "20px", whiteSpace: "nowrap", backgroundColor: activeTab === tab ? "rgba(168, 85, 247, 0.15)" : "rgba(255, 255, 255, 0.03)", border: activeTab === tab ? "1px solid rgba(168, 85, 247, 0.4)" : "1px solid rgba(255,255,255,0.05)", color: activeTab === tab ? "#e9d5ff" : "rgba(255,255,255,0.5)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", cursor: "pointer", transition: "all 0.2s ease" }}>
+            <button data-glass={activeTab === tab ? "selected" : "tab"} key={tab} onClick={() => { setActiveTab(tab); setSearchQuery(""); }} style={{ padding: "10px 20px", borderRadius: "20px", whiteSpace: "nowrap", backgroundColor: activeTab === tab ? "rgba(168, 85, 247, 0.15)" : "rgba(255, 255, 255, 0.03)", border: activeTab === tab ? "1px solid rgba(168, 85, 247, 0.4)" : "1px solid rgba(255,255,255,0.05)", color: activeTab === tab ? "#e9d5ff" : "rgba(255,255,255,0.5)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", cursor: "pointer", transition: "all 0.2s ease" }}>
               {tab === "watched" ? "Already Watched" : tab}
               {selections[tab].length > 0 && <span style={{ marginLeft: "8px", padding: "2px 6px", borderRadius: "10px", backgroundColor: "#a855f7", color: "#fff", fontSize: "9px" }}>{selections[tab].length}</span>}
             </button>
@@ -235,7 +235,7 @@ export default function FavoritesPage() {
       <AnimatePresence>
         {totalSelections > 0 && (
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} style={{ position: "fixed", bottom: "40px", zIndex: 50, width: "100%", maxWidth: "340px", padding: "0 24px", boxSizing: "border-box" }}>
-            <button onClick={finalizeOnboarding} disabled={isProcessing} style={{ width: "100%", padding: "18px 0", borderRadius: "24px", border: "none", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", color: "#ffffff", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: isProcessing ? "not-allowed" : "pointer", boxShadow: "0 20px 40px rgba(168, 85, 247, 0.4), inset 0 1px 1px rgba(255,255,255,0.3)", display: "flex", justifyContent: "center", alignItems: "center", gap: "10px" }}>
+            <button data-glass="selected" onClick={finalizeOnboarding} disabled={isProcessing} style={{ width: "100%", padding: "18px 0", borderRadius: "24px", border: "none", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", color: "#ffffff", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: isProcessing ? "not-allowed" : "pointer", boxShadow: "0 20px 40px rgba(168, 85, 247, 0.4), inset 0 1px 1px rgba(255,255,255,0.3)", display: "flex", justifyContent: "center", alignItems: "center", gap: "10px" }}>
               {isProcessing ? "Synchronizing Neural Core..." : `Continue to Discover (${totalSelections})`}
             </button>
           </motion.div>

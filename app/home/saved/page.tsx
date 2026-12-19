@@ -340,13 +340,13 @@ export default function SavedView() {
           zIndex: 10,
         }}
       >
-        <div style={{ display: "flex", gap: "12px" }}>
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
           {[
             { id: "watchlist", label: "Watchlist" },
             { id: "liked", label: "Liked" },
             { id: "watched", label: "History" },
           ].map((tab) => (
-            <button
+            <button data-glass={activeTab === tab.id ? "selected" : "tab"}
               key={tab.id}
               onClick={() => handleTabChange(tab.id as any)}
               style={{
@@ -372,7 +372,7 @@ export default function SavedView() {
         </div>
 
         <div style={{ display: "flex", gap: "12px" }}>
-          <motion.button
+          <motion.button data-glass="accent"
             onClick={() => setIsAddModalOpen(true)}
             whileHover={{ scale: 1.05, backgroundColor: "rgba(168, 85, 247, 0.2)" }}
             whileTap={{ scale: 0.95 }}
@@ -394,7 +394,7 @@ export default function SavedView() {
             + Add
           </motion.button>
 
-          <motion.button
+          <motion.button data-glass={isEditMode ? "danger" : "button"}
             onClick={() => setIsEditMode(!isEditMode)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -657,7 +657,7 @@ export default function SavedView() {
                     Query Cinematic Database
                   </p>
                 </div>
-                <button
+                <button data-glass="mini"
                   onClick={() => setIsAddModalOpen(false)}
                   style={{
                     background: "none",

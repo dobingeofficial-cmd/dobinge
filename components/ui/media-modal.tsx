@@ -226,7 +226,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
             {isPlayingTrailer && trailerKey && (
               <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{ position: "absolute", inset: "40px", zIndex: 10000, backgroundColor: "#000", borderRadius: "24px", overflow: "hidden", boxShadow: "0 50px 100px rgba(0,0,0,1)" }}>
                 <iframe src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1&playsinline=1`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ width: "100%", height: "100%", border: "none" }} />
-                <button onClick={() => setIsPlayingTrailer(false)} style={{ position: "absolute", top: "24px", right: "24px", width: "40px", height: "40px", borderRadius: "50%", backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(10px)" }}>✕</button>
+                <button data-glass="orb" onClick={() => setIsPlayingTrailer(false)} style={{ position: "absolute", top: "24px", right: "24px", width: "40px", height: "40px", borderRadius: "50%", backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(10px)" }}>✕</button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -236,7 +236,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
             style={{ width: "100%", maxWidth: "900px", maxHeight: "85vh", overflowY: "auto", backgroundColor: "#08070D", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "24px", position: "relative", zIndex: 10, boxShadow: "0 50px 100px rgba(0,0,0,0.95)" }}
             className="no-scrollbar"
           >
-            <button onClick={onClose} style={{ position: "absolute", top: "20px", right: "20px", width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(0,0,0,0.4)", backdropFilter: "blur(10px)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>✕</button>
+            <button data-glass="orb" onClick={onClose} style={{ position: "absolute", top: "20px", right: "20px", width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(0,0,0,0.4)", backdropFilter: "blur(10px)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>✕</button>
 
             {loading || !details ? (
               <div style={{ width: "100%", height: "500px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -266,7 +266,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         
                         {/* 🚀 CENTRALIZED USE PROVIDER ACTION TRIGGER 🚀 */}
-                        <motion.button 
+                        <motion.button data-glass="selected"
                           whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                           onClick={(e) => { 
                             e.preventDefault();
@@ -283,7 +283,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                           Play Now
                         </motion.button>
 
-                        <motion.button 
+                        <motion.button data-glass="button"
                           whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                           onClick={() => { if (trailerKey) setIsPlayingTrailer(true); else setErrorMessage("No trailer available."); }}
                           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", width: "100%", padding: "10px 0", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", color: "#ffffff", fontSize: "11px", fontWeight: 800, cursor: "pointer", backdropFilter: "blur(10px)" }}
@@ -311,7 +311,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                       </p>
 
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "auto" }}>
-                        {details.genres.map(g => (
+                        {details.genres?.map(g => (
                           <span key={g.id} style={{ backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", padding: "4px 10px", borderRadius: "20px", fontSize: "9px", fontWeight: 700, color: "rgba(255,255,255,0.6)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                             {g.name}
                           </span>
@@ -322,19 +322,19 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                     <div style={{ paddingTop: "10px" }}>
                       <div style={{ backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)", borderRadius: "20px", padding: "16px", display: "flex", flexDirection: "column", gap: "16px", backdropFilter: "blur(20px)", boxShadow: "0 20px 40px rgba(0,0,0,0.5)" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", padding: "0 8px" }}>
-                          <div onClick={() => handleInteractionToggle("watched")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                          <div data-glass="reaction" onClick={() => handleInteractionToggle("watched")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
                             <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} style={{ color: isWatched ? "#4ade80" : "rgba(255,255,255,0.4)" }}>
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 8.11 1 12c1.73 3.89 6 7.5 11 7.5s9.27-3.61 11-7.5c-1.73-3.89-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
                             </motion.div>
                             <span style={{ fontSize: "8px", fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>Watched</span>
                           </div>
-                          <div onClick={() => handleInteractionToggle("liked")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                          <div data-glass="reaction" onClick={() => handleInteractionToggle("liked")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
                             <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} style={{ color: isLiked ? "#ef4444" : "rgba(255,255,255,0.4)" }}>
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                             </motion.div>
                             <span style={{ fontSize: "8px", fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>Like</span>
                           </div>
-                          <div onClick={() => handleInteractionToggle("watchlist")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                          <div data-glass="reaction" onClick={() => handleInteractionToggle("watchlist")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: "pointer" }}>
                             <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} style={{ color: isWatchlisted ? "#c084fc" : "rgba(255,255,255,0.4)" }}>
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
                             </motion.div>
@@ -346,8 +346,8 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                           <div style={{ fontSize: "14px", color: "rgba(255,255,255,0.1)", letterSpacing: "2px" }}>★★★★★</div>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                          <button style={{ padding: "8px 0", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.1)", color: "#fff", border: "none", fontSize: "10px", fontWeight: 700, cursor: "pointer" }}>Add to lists</button>
-                          <button style={{ padding: "8px 0", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.03)", color: "#fff", border: "1px solid rgba(255,255,255,0.05)", fontSize: "10px", fontWeight: 700, cursor: "pointer" }}>Review</button>
+                          <button data-glass="button" style={{ padding: "8px 0", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.1)", color: "#fff", border: "none", fontSize: "10px", fontWeight: 700, cursor: "pointer" }}>Add to lists</button>
+                          <button data-glass="button" style={{ padding: "8px 0", borderRadius: "30px", backgroundColor: "rgba(255,255,255,0.03)", color: "#fff", border: "1px solid rgba(255,255,255,0.05)", fontSize: "10px", fontWeight: 700, cursor: "pointer" }}>Review</button>
                         </div>
                         <div style={{ height: errorMessage ? "auto" : "0px", overflow: "hidden", display: "flex", justifyContent: "center", transition: "all 0.3s" }}>
                           {errorMessage && <span style={{ fontSize: "8px", fontWeight: 800, color: "#a855f7", textTransform: "uppercase", textAlign: "center" }}>⚠️ {errorMessage}</span>}
@@ -443,7 +443,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, mediaType }: Medi
                     <div style={{ backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)", borderRadius: "16px", padding: "20px" }}>
                       <h4 style={{ margin: "0 0 4px 0", fontSize: "12px", fontWeight: 800, color: "#fff" }}>{details.title || details.name}</h4>
                       <span style={{ fontSize: "8px", fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        {details.genres[0]?.name || "Media"} Epic
+                        {details.genres?.[0]?.name || "Media"} Epic
                       </span>
                       <p style={{ margin: "12px 0 0 0", fontSize: "11.5px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6 }}>
                         {details.overview}

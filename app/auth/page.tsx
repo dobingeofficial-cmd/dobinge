@@ -144,7 +144,7 @@ export default function AuthPage() {
         </div>
 
         {/* Custom Tab Switcher */}
-        <div style={{ display: "flex", width: "100%", backgroundColor: "rgba(0,0,0,0.4)", borderRadius: "16px", padding: "6px", marginBottom: "32px", position: "relative", border: "1px solid rgba(255,255,255,0.04)" }}>
+        <div data-glass="panel" style={{ display: "flex", width: "100%", backgroundColor: "rgba(0,0,0,0.4)", borderRadius: "16px", padding: "6px", marginBottom: "32px", position: "relative", border: "1px solid rgba(255,255,255,0.04)" }}>
           <div style={{ position: "absolute", top: "6px", bottom: "6px", left: isLogin ? "6px" : "50%", width: "calc(50% - 6px)", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.05)", boxShadow: "0 4px 12px rgba(0,0,0,0.3)", transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)" }} />
           <button type="button" onClick={() => { setIsLogin(true); setError(null); }} style={{ flex: 1, padding: "10px 0", fontSize: "13px", fontWeight: 800, color: isLogin ? "#fff" : "rgba(255,255,255,0.4)", background: "transparent", border: "none", cursor: "pointer", position: "relative", zIndex: 1, transition: "color 0.2s" }}>Sign In</button>
           <button type="button" onClick={() => { setIsLogin(false); setError(null); }} style={{ flex: 1, padding: "10px 0", fontSize: "13px", fontWeight: 800, color: !isLogin ? "#fff" : "rgba(255,255,255,0.4)", background: "transparent", border: "none", cursor: "pointer", position: "relative", zIndex: 1, transition: "color 0.2s" }}>Sign Up</button>
@@ -172,7 +172,7 @@ export default function AuthPage() {
             {error && <span style={{ fontSize: "10px", fontWeight: 800, color: "#f87171", textTransform: "uppercase", letterSpacing: "0.05em" }}>⚠️ {error}</span>}
           </div>
 
-          <motion.button 
+          <motion.button data-glass="selected"
             type="submit" disabled={isLoading} whileHover={{ scale: 1.02, boxShadow: "0 12px 30px rgba(76, 29, 149, 0.6)" }} whileTap={{ scale: 0.98 }}
             style={{ width: "100%", padding: "16px 0", marginTop: "8px", borderRadius: "16px", background: "linear-gradient(135deg, #7e22ce 0%, #3b0764 100%)", color: "#fff", border: "1px solid rgba(168, 85, 247, 0.2)", fontSize: "13px", fontWeight: 900, letterSpacing: "0.1em", textTransform: "uppercase", cursor: isLoading ? "wait" : "pointer", boxShadow: "0 8px 20px rgba(59, 7, 100, 0.5)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "all 0.2s" }}
           >
@@ -187,7 +187,7 @@ export default function AuthPage() {
           <div style={{ flex: 1, height: "1px", backgroundColor: "rgba(255,255,255,0.06)" }} />
         </div>
 
-        <motion.button 
+        <motion.button data-glass="button"
           onClick={handleGoogleLogin} type="button" whileHover={{ scale: 1.02, backgroundColor: "rgba(255,255,255,0.08)" }} whileTap={{ scale: 0.98 }}
           style={{ width: "100%", padding: "14px 0", borderRadius: "16px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", color: "#fff", fontSize: "12px", fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", transition: "all 0.2s" }}
         >
@@ -200,7 +200,7 @@ export default function AuthPage() {
           Google Account
         </motion.button>
 
-        <button 
+        <button data-glass="link"
           onClick={handleGuest} type="button"
           style={{ marginTop: "24px", background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: "4px", transition: "color 0.2s" }}
           onMouseOver={(e) => e.currentTarget.style.color = "#c084fc"}

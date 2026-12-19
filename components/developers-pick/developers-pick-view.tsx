@@ -235,7 +235,7 @@ export default function DevelopersPickView({ onSelectMedia }: { onSelectMedia?: 
         {/* ── HEADER & FILTERS ── */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px", paddingRight: "32px", paddingLeft: "32px", flexShrink: 0 }}>
           <div>
-            <motion.button onClick={() => router.push('/home')} whileHover={{ x: -4, color: "#ffffff" }} style={{ display: "flex", alignItems: "center", gap: "6px", background: "none", border: "none", color: "rgba(255,255,255,0.5)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", padding: 0, marginBottom: "16px", transition: "color 0.2s" }}>
+            <motion.button data-glass="link" onClick={() => router.push('/home')} whileHover={{ x: -4, color: "#ffffff" }} style={{ display: "flex", alignItems: "center", gap: "6px", background: "none", border: "none", color: "rgba(255,255,255,0.5)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", padding: 0, marginBottom: "16px", transition: "color 0.2s" }}>
               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg> Back
             </motion.button>
             <h1 style={{ margin: 0, fontSize: "clamp(28px, 3vw, 42px)", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.02em", color: "#ffffff" }}>
@@ -253,7 +253,7 @@ export default function DevelopersPickView({ onSelectMedia }: { onSelectMedia?: 
               { id: "tv", label: "TV Shows" },
               { id: "anime", label: "Anime" }
             ].map((filter) => (
-              <motion.button
+              <motion.button data-glass={activeFilter === filter.id ? "selected" : "tab"}
                 key={filter.id}
                 onClick={() => setActiveFilter(filter.id as FilterType)}
                 whileHover={{ scale: 1.05 }}
@@ -294,7 +294,7 @@ export default function DevelopersPickView({ onSelectMedia }: { onSelectMedia?: 
               <span style={{ fontSize: "48px", filter: "drop-shadow(0 0 20px rgba(168,85,247,0.3))" }}>✨</span>
               <h2 style={{ margin: "16px 0 8px 0", fontSize: "24px", fontWeight: 900, letterSpacing: "-0.02em" }}>The History Vault is Empty</h2>
               <p style={{ margin: "0 0 24px 0", fontSize: "13px", color: "rgba(255,255,255,0.5)", fontWeight: 600 }}>Watch movies, shows, or anime and they'll appear here.</p>
-              <motion.button onClick={() => router.push('/home')} whileHover={{ scale: 1.05, backgroundColor: "#ffffff" }} whileTap={{ scale: 0.95 }} style={{ padding: "12px 28px", borderRadius: "30px", backgroundColor: "#e2e8f0", color: "#000", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", border: "none", cursor: "pointer", boxShadow: "0 10px 20px rgba(0,0,0,0.3)" }}>Explore</motion.button>
+              <motion.button data-glass="play" onClick={() => router.push('/home')} whileHover={{ scale: 1.05, backgroundColor: "#ffffff" }} whileTap={{ scale: 0.95 }} style={{ padding: "12px 28px", borderRadius: "30px", backgroundColor: "#e2e8f0", color: "#000", fontSize: "12px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", border: "none", cursor: "pointer", boxShadow: "0 10px 20px rgba(0,0,0,0.3)" }}>Explore</motion.button>
             </div>
           ) : (
             

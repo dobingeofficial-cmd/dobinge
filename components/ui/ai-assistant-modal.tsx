@@ -53,7 +53,7 @@ function ChatPosterCarousel({
           Curated Matches ({items.length})
         </span>
         <div style={{ display: "flex", gap: "8px" }}>
-          <button
+          <button data-glass="arrow"
             onClick={scrollLeft}
             style={{
               width: "28px",
@@ -72,7 +72,7 @@ function ChatPosterCarousel({
           >
             ‹
           </button>
-          <button
+          <button data-glass="arrow"
             onClick={scrollRight}
             style={{
               width: "28px",
@@ -285,7 +285,7 @@ export default function AiAssistantModal({ isOpen, onClose, onSelectMedia }: AiA
                 DoBinge <span style={{ color: "#a855f7" }}>Neural Core</span>
               </h2>
             </div>
-            <button 
+            <button data-glass="orb"
               onClick={onClose} 
               style={{ width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(255,255,255,0.05)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
             >
@@ -337,7 +337,7 @@ export default function AiAssistantModal({ isOpen, onClose, onSelectMedia }: AiA
           {/* PRESET CHIPS */}
           <div className="no-scrollbar" style={{ padding: "0 24px", display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "12px" }}>
             {PRESET_VIBES.map((vibe, idx) => (
-              <button
+              <button data-glass="button"
                 key={idx}
                 onClick={() => handleSendMessage(vibe)}
                 style={{ 
@@ -377,7 +377,7 @@ export default function AiAssistantModal({ isOpen, onClose, onSelectMedia }: AiA
                   outline: "none" 
                 }}
               />
-              <button
+              <button data-glass="accent"
                 type="submit"
                 disabled={isAnalyzing || !inputPrompt.trim()}
                 style={{ 

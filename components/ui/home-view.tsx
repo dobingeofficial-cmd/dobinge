@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation"; 
 import { useTaste, parseTitle, requestCatalogue } from "@/lib/recs/client";
+import { useFeaturedBackdrop } from "@/components/home/cinema-stage";
+import { ChevronLeft, ChevronRight, Sparkles, Zap } from "lucide-react";
 import { Tonight } from "@/components/home/taste-panel";
 import { keyOf } from "@/lib/recs/model";
 import PremiumMediaCard from "@/components/ui/PremiumMediaCard";
@@ -142,7 +144,8 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
   const [viewAllFilter, setViewAllFilter] = useState<"all" | "movie" | "tv" | "anime">("all");
   const [viewAllRegion, setViewAllRegion] = useState<"all" | "in" | "en" | "ja" | "ko">("all");
 
-  const [hoveredBackdrop, setHoveredBackdrop] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+  const [failedArtwork, setFailedArtwork] = useState("");
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
 
   const proxyUrl: string = process.env.NEXT_PUBLIC_TMDB_PROXY_URL || "";
@@ -239,14 +242,14 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
   useEffect(() => {
     if (selectedMood.id === "All" || !proxyUrl) return;
-    if (!isAiThinking && moodPage === 1 && moodGridRecs.length > 0) return;
+    const controller = new AbortController();
 
     const fetchMoodGridData = async () => {
       setIsMoodLoading(true);
       try {
         const [movieRes, tvRes] = await Promise.all([
-          fetch(`${proxyUrl}/api/discover/movie?sort_by=popularity.desc&page=${moodPage}${selectedMood.query}`),
-          fetch(`${proxyUrl}/api/discover/tv?sort_by=popularity.desc&page=${moodPage}${selectedMood.query}`)
+          fetch(`${proxyUrl}/api/discover/movie?sort_by=popularity.desc&page=${moodPage}${selectedMood.query}`, { signal: controller.signal }),
+          fetch(`${proxyUrl}/api/discover/tv?sort_by=popularity.desc&page=${moodPage}${selectedMood.query}`, { signal: controller.signal })
         ]);
 
         const movieData = await movieRes.json();
@@ -262,21 +265,25 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
           if (tList[i]) mixedRecs.push(tList[i]);
         }
 
+        if (controller.signal.aborted) return;
         if (moodPage === 1) {
           setMoodGridRecs(mixedRecs);
         } else {
           setMoodGridRecs(prev => [...prev, ...mixedRecs]);
         }
       } catch (err) {
-        console.error("Mood Grid Engine Fault:", err);
+        if (!controller.signal.aborted) console.error("Mood feed failed", err);
       } finally {
-        setIsMoodLoading(false);
-        setIsAiThinking(false);
+        if (!controller.signal.aborted) {
+          setIsMoodLoading(false);
+          setIsAiThinking(false);
+        }
       }
     };
 
     fetchMoodGridData();
-  }, [selectedMood, moodPage, isAiThinking, proxyUrl]);
+    return () => controller.abort();
+  }, [selectedMood, moodPage, proxyUrl]);
 
   const recommendations = React.useMemo(()=>rank(curatedPool,true),[rank,curatedPool]);
   const curatedList = recommendations.map(r=>r.item);
@@ -331,12 +338,12 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
   }, [currentHero, heroIndex, trendingGlobal, proxyUrl]);
 
   useEffect(() => {
-    if (trendingGlobal.length === 0 || activeTab !== "all" || activeProvider || viewAllContext) return;
+    if (trendingGlobal.length < 2 || selectedMood.id !== "All" || activeTab !== "all" || activeProvider || viewAllContext) return;
     const interval = setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % Math.min(trendingGlobal.length, 9));
     }, 7000);
     return () => clearInterval(interval);
-  }, [trendingGlobal, activeTab, activeProvider, viewAllContext]);
+  }, [trendingGlobal, activeTab, activeProvider, viewAllContext, selectedMood.id]);
 
   const handleMoodSelect = (mood: MoodType) => {
     if (mood.id === selectedMood.id) return;
@@ -347,7 +354,9 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     } catch (e) {
       console.error("Local storage set failed", e);
     }
-    setIsAiThinking(true);
+    setActiveTab("all");
+    setMoodGridRecs([]);
+    setIsAiThinking(mood.id !== "All");
     setSelectedMood(mood);
     setMoodPage(1);
     setActiveProvider(null);
@@ -390,6 +399,14 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
   const filteredOmniverse = getFilteredOmniverse();
 
+  const isMoodActive = selectedMood.id !== "All";
+  const featuredMoodBg = isMoodActive ? moodPicks[0] || null : null;
+  const featured = featuredMoodBg || currentHero;
+  const wideArt = getBackdropUrl(featured?.backdrop_path);
+  const posterArt = getPosterUrl(featured?.poster_path);
+  const artwork = wideArt && wideArt !== failedArtwork ? wideArt : posterArt;
+  useFeaturedBackdrop(artwork);
+
   if (loading) {
     return (
       <div style={{ width: "100%", height: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -400,8 +417,6 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     );
   }
 
-  const isMoodActive = selectedMood.id !== "All";
-  const featuredMoodBg = moodPicks[0] || null;
   const primaryGenre = currentHero?.genre_ids?.[0] ? GENRE_MAP[currentHero.genre_ids[0]] : (currentHero?.media_type === 'tv' ? 'TV Series' : 'Movie');
   const activeLogo = currentHero ? logoCache[currentHero.id] : null;
 
@@ -410,37 +425,8 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     if(!t)return "Explore this title";
     return recommendations.find(r=>keyOf(r.title)===keyOf(t))?.reason || taste.why(t);
   }
-  const activeAmbilight = hoveredBackdrop || currentHero?.backdrop_path;
-
   return (
     <>
-      <div style={{ position: "fixed", inset: 0, zIndex: -10, pointerEvents: "none", overflow: "hidden", backgroundColor: "transparent" }}>
-        <AnimatePresence>
-          {activeAmbilight && (
-            <motion.img
-              key={activeAmbilight}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.12 }} 
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.2, ease: "easeInOut" }}
-              src={getBackdropUrl(activeAmbilight)}
-              alt=""
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                filter: "blur(120px) saturate(120%)",
-                transform: "scale(1.2)",
-                willChange: "opacity, transform"
-              }}
-            />
-          )}
-        </AnimatePresence>
-        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at center, transparent 0%, #08070D 85%)" }} />
-      </div>
-
       <style>{`
         .dobinge-carousel-viewport {
           position: relative;
@@ -486,7 +472,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
               <h2 style={{ margin: "0 0 12px 0", fontSize: "28px", fontWeight: 900, color: "#fff", textTransform: "uppercase", letterSpacing: "0.02em", lineHeight: 1.1 }}>Don't know what to watch?</h2>
               <p style={{ margin: "0 0 40px 0", fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, fontWeight: 500 }}>Choose a mood and discover something to watch tonight.</p>
               
-              <motion.button 
+              <motion.button data-glass="accent"
                 whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(168,85,247,0.4)" }} whileTap={{ scale: 0.95 }}
                 onClick={() => { setShowWelcomePopup(false); router.push('/discover'); }}
                 style={{ width: "100%", padding: "18px", borderRadius: "30px", background: "linear-gradient(135deg, #a855f7, #7e22ce)", border: "none", color: "#fff", fontSize: "14px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", boxShadow: "0 10px 20px rgba(168,85,247,0.2)" }}
@@ -494,7 +480,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                 Explore my options
               </motion.button>
               
-              <button 
+              <button data-glass="small"
                 onClick={() => setShowWelcomePopup(false)} 
                 style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", marginTop: "24px", transition: "color 0.2s" }}
               >
@@ -520,7 +506,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
 
       {!viewAllContext && (
         <div style={{ width: "100%", display: "flex", flexDirection: "column" }}>
-          <div style={{ width: "100%", display: "flex", gap: "20px", boxSizing: "border-box", alignItems: "flex-start" }}>
+          <div className="db-discovery">
             <MoodSidebar 
               sortedMoods={sortedMoods}
               selectedMood={selectedMood}
@@ -530,70 +516,33 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
               getBackdropUrl={getBackdropUrl}
             />
             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "48px", boxSizing: "border-box" }}>
-                <div style={{ display: "flex", gap: "24px", fontSize: "13px", fontWeight: 600, color: "rgba(255,255,255,0.6)", alignItems: "center" }}>
-                  {[
+              <div className="db-toolbar">
+                <div className="db-types" role="group" aria-label="Format">
+                  {([
                     { id: "all", label: "All" },
                     { id: "movies", label: "Movies" },
                     { id: "shows", label: "TV Shows" },
                     { id: "anime", label: "Anime" }
-                  ].map((tab) => (
-                    <motion.span 
-                      key={tab.id}
-                      onClick={() => { setActiveTab(tab.id as any); setSelectedMood(sortedMoods[0]); setActiveProvider(null); setViewAllContext(null); }} 
-                      whileHover={{ scale: 1.05, y: -2, backgroundColor: activeTab === tab.id ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.06)", boxShadow: "0 4px 15px rgba(168, 85, 247, 0.2)" }}
-                      whileTap={{ scale: 0.95 }}
-                      style={{ padding: "6px 16px", backgroundColor: activeTab === tab.id ? "rgba(255,255,255,0.08)" : "transparent", borderRadius: "20px", color: activeTab === tab.id ? "#ffffff" : "rgba(255,255,255,0.6)", cursor: "pointer", transition: "color 0.2s ease, background-color 0.2s ease, font-weight 0.2s ease", boxShadow: activeTab === tab.id ? "0 4px 15px rgba(168, 85, 247, 0.15)" : "none", fontWeight: activeTab === tab.id ? 800 : 600 }}
-                    >
+                  ] as const).map((tab) => (
+                    <button type="button" key={tab.id}
+                      data-glass={activeTab === tab.id ? "selected" : "tab"}
+                      aria-pressed={activeTab === tab.id}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setSelectedMood(MOODS[0]);
+                        setActiveProvider(null);
+                        setViewAllContext(null);
+                      }}>
                       {tab.label}
-                    </motion.span>
+                    </button>
                   ))}
-                  <motion.button
-                    onClick={() => router.push('/developers-pick')}
-                    whileHover={{ scale: 1.05, boxShadow: "0 4px 20px rgba(168, 85, 247, 0.4)" }}
-                    whileTap={{ scale: 0.95 }}
-                    style={{
-                      marginLeft: "12px",
-                      padding: "6px 16px",
-                      backgroundColor: "rgba(168, 85, 247, 0.15)",
-                      border: "1px solid rgba(192, 132, 252, 0.4)",
-                      borderRadius: "20px",
-                      color: "#ffffff",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      fontWeight: 800,
-                      backdropFilter: "blur(10px)"
-                    }}
-                  >
-                    <span style={{ fontSize: "14px" }}>✨</span> Developer's Pick
-                  </motion.button>
                 </div>
-                <motion.button
-                  onClick={() => router.push('/discover')}
-                  whileHover={{ scale: 1.05, boxShadow: "0 4px 20px rgba(168, 85, 247, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.2)" }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{
-                    padding: "10px 24px",
-                    borderRadius: "24px",
-                    background: "linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(126, 34, 206, 0.1))",
-                    border: "1px solid rgba(192, 132, 252, 0.4)",
-                    color: "#ffffff",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    fontWeight: 800,
-                    fontSize: "12px",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    backdropFilter: "blur(10px)",
-                    transition: "all 0.2s ease"
-                  }}
-                >
-                  <span style={{ fontSize: "16px" }}>⚡</span> Find a Movie in 10 Seconds
-                </motion.button>
+                <button type="button" data-glass="accent" onClick={() => router.push('/developers-pick')}>
+                  <Sparkles size={16} aria-hidden /> Developer's Pick
+                </button>
+                <button type="button" data-glass="accent" className="db-fast" onClick={() => router.push('/discover')}>
+                  <Zap size={16} fill="currentColor" aria-hidden /> Find a Movie in 10 Seconds
+                </button>
               </div>
 
               <div style={{ width: "100%", position: "relative" }}>
@@ -604,26 +553,27 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                         <ProviderHub 
                           activeProvider={activeProvider}
                           setActiveProvider={setActiveProvider}
-                          setHoveredBackdrop={setHoveredBackdrop}
                           onSelectMedia={(media: any) => onSelectMedia?.(media)}
                           proxyUrl={proxyUrl}
                         />
                       ) : (
                         <>
                           <motion.div layout transition={{ type: "spring", stiffness: 300, damping: 30 }} style={{ display: "flex", flexDirection: "column", gap: "12px", width: "100%" }}>
-                            <div style={{ width: "100%", height: isMoodActive ? "560px" : "420px", position: "relative", perspective: "1000px", transition: "height 0.6s cubic-bezier(0.25, 1, 0.5, 1)" }}>
-                              <AnimatePresence mode="wait">
+                            <div className="db-feature" style={{ width: "100%", height: isMoodActive ? "560px" : "420px", position: "relative", transition: "height 0.6s cubic-bezier(0.25, 1, 0.5, 1)" }}>
+                              <AnimatePresence initial={false}>
   {!isMoodActive && currentHero ? (
     <motion.div 
-      key={`hero-${currentHero.id}`}
-      initial={{ opacity: 0, filter: "blur(4px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(4px)", zIndex: -1 }} transition={{ duration: 0.8, ease: "easeInOut" }}
-      style={{ width: "100%", height: "100%", position: "absolute", inset: 0, borderRadius: "32px", overflow: "hidden", border: "1px solid rgba(255, 255, 255, 0.04)", boxShadow: "0 30px 60px rgba(0, 0, 0, 0.5)" }}
+      className="db-hero"
+      key={`hero-${currentHero.media_type}-${currentHero.id}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, pointerEvents: "none" }}
+      transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }}
     >
-      <img src={getBackdropUrl(currentHero.backdrop_path)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(8,7,13,0.95) 0%, rgba(8,7,13,0.6) 40%, transparent 100%)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(8,7,13,0.95) 0%, transparent 50%)", pointerEvents: "none" }} />
+      {artwork && <img className="db-hero-art" src={artwork} alt="" fetchPriority="high"
+        onError={() => { if (artwork === wideArt) setFailedArtwork(wideArt); }} />}
 
-      <div style={{ position: "absolute", bottom: "40px", left: "40px", maxWidth: "600px", pointerEvents: "none", zIndex: 30, display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div className="db-hero-copy">
         {activeLogo ? (
           <img src={getPosterUrl(activeLogo)} alt={currentHero.title || currentHero.name} style={{ width: "auto", height: "auto", maxWidth: "60%", maxHeight: "85px", objectFit: "contain", objectPosition: "left bottom", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.8))" }} />
         ) : (
@@ -638,12 +588,12 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
           <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>{primaryGenre}</span>
         </div>
 
-        <p style={{ margin: "4px 0 16px 0", fontSize: "14px", color: "rgba(255,255,255,0.65)", lineHeight: "1.6", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", textShadow: "0 2px 10px rgba(0,0,0,0.8)" }}>{currentHero.overview}</p>
+        <p style={{ margin: "4px 0 16px 0", fontSize: "14px", color: "rgba(255,255,255,0.86)", lineHeight: "1.6", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", textShadow: "0 2px 10px rgba(0,0,0,0.8)" }}>{currentHero.overview}</p>
 
-        <div style={{ display: "flex", gap: "12px", pointerEvents: "auto" }}>
+        <div style={{ display: "flex", gap: "12px" }}>
           
           {/* 🚀 CENTRALIZED USE PROVIDER ACTION TRIGGER 🚀 */}
-          <motion.button onClick={(e) => { 
+          <motion.button data-glass="play" onClick={(e) => {
             e.preventDefault(); 
             e.stopPropagation(); 
             resolveAction(
@@ -651,24 +601,20 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
   currentHero.media_type === "tv" ? "tv" : "movie", 
   currentHero.title || currentHero.name || ""
 );
-          }} whileHover={{ scale: 1.05, backgroundColor: "#ffffff" }} whileTap={{ scale: 0.95 }} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "12px 28px", borderRadius: "30px", backgroundColor: "#e2e8f0", color: "#000", fontSize: "13px", fontWeight: 800, cursor: "pointer", border: "none", boxShadow: "0 10px 20px rgba(0,0,0,0.3)", transition: "background-color 0.2s" }}>
+          }} whileTap={{ scale: 0.97 }}>
             <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg> Play
           </motion.button>
           
-          <motion.button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onSelectMedia?.({ ...currentHero, mediaType: currentHero.media_type || "movie", media_type: currentHero.media_type || "movie" }); }} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.2)" }} whileTap={{ scale: 0.95 }} style={{ width: "42px", height: "42px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)", color: "#fff", cursor: "pointer", border: "1px solid rgba(255,255,255,0.2)", backdropFilter: "blur(10px)" }}>
+          <motion.button type="button" data-glass="info" aria-label="More information" whileTap={{ scale: 0.97 }}
+            onClick={() => onSelectMedia?.({ ...currentHero, mediaType: currentHero.media_type || "movie", media_type: currentHero.media_type || "movie" })}>
             <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </motion.button>
         </div>
       </div>
 
-      <div style={{ position: "absolute", bottom: "40px", right: "40px", display: "flex", gap: "8px", zIndex: 30, pointerEvents: "auto", alignItems: "center" }}>
-        {trendingGlobal.slice(0, 9).map((_, idx) => (
-          <motion.div key={idx} onClick={(e) => { e.stopPropagation(); setHeroIndex(idx); }} animate={{ width: idx === heroIndex ? 24 : 8, backgroundColor: idx === heroIndex ? "#ffffff" : "rgba(255,255,255,0.3)" }} transition={{ duration: 0.3 }} style={{ height: "8px", borderRadius: "4px", cursor: "pointer", boxShadow: "0 2px 4px rgba(0,0,0,0.5)" }} />
-        ))}
-      </div>
     </motion.div>
   ) : (
-    <motion.div key="mood-grid" initial={{ opacity: 0, scale: 0.99, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0.99, filter: "blur(8px)" }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }} className="no-scrollbar" style={{ width: "100%", height: "100%", overflowY: "auto", position: "absolute", inset: 0, backgroundColor: "transparent", boxSizing: "border-box", paddingBottom: "24px" }}>
+    <motion.div data-glass="panel" key="mood-grid" initial={{ opacity: 0, scale: 0.99, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0.99, filter: "blur(8px)" }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }} className="no-scrollbar" style={{ width: "100%", height: "100%", overflowY: "auto", position: "absolute", inset: 0, backgroundColor: "transparent", boxSizing: "border-box", paddingBottom: "24px" }}>
       {isAiThinking ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: "16px" }}>
           <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }} style={{ width: "32px", height: "32px", border: "3px solid transparent", borderTopColor: "#a855f7", borderRadius: "50%" }} />
@@ -680,7 +626,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
             <span style={{ fontSize: "48px", filter: "drop-shadow(0 0 20px rgba(255,255,255,0.3))" }}>{selectedMood.emoji}</span>
             <div>
               <h2 style={{ margin: 0, fontSize: "28px", fontWeight: 900, letterSpacing: "-0.03em" }}>{selectedMood.id} Picks</h2>
-              <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "rgba(168, 85, 247, 0.9)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{moodPicks.length} unseen titles loaded</p>
+              <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "#eddfff", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{moodPicks.length} unseen titles loaded</p>
             </div>
           </div>
 
@@ -688,8 +634,6 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
             {moodPicks.map((movie, idx) => (
               <div
                 key={`grid-${movie.id}-${idx}`}
-                onMouseEnter={() => setHoveredBackdrop(movie.backdrop_path)}
-                onMouseLeave={() => setHoveredBackdrop(null)}
               >
                 <PremiumMediaCard media={movie as any} onClick={() => onSelectMedia?.({ ...movie, mediaType: movie.media_type || "movie" })} />
               </div>
@@ -697,7 +641,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
           </div>
 
           <div style={{ display: "flex", justifyContent: "center", marginTop: "40px", paddingBottom: "32px" }}>
-            <motion.button whileHover={{ scale: 1.05, backgroundColor: "rgba(168, 85, 247, 0.25)" }} whileTap={{ scale: 0.95 }} onClick={() => setMoodPage(prev => prev + 1)} disabled={isMoodLoading} style={{ padding: "14px 36px", borderRadius: "30px", border: "1px solid rgba(192, 132, 252, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.15)", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer", backdropFilter: "blur(12px)", boxShadow: "0 10px 20px rgba(168, 85, 247, 0.2)", transition: "all 0.2s" }}>
+            <motion.button data-glass="accent" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setMoodPage(prev => prev + 1)} disabled={isMoodLoading} style={{ padding: "14px 36px", borderRadius: "30px", border: "1px solid rgba(192, 132, 252, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.15)", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer", backdropFilter: "blur(12px)", boxShadow: "0 10px 20px rgba(168, 85, 247, 0.2)", transition: "all 0.2s" }}>
               {isMoodLoading ? "Finding more titles…" : "Load More"}
             </motion.button>
           </div>
@@ -706,29 +650,36 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
     </motion.div>
   )}
 </AnimatePresence>
+                              {!isMoodActive && trendingGlobal.length > 1 && (
+                                <div className="db-dots" data-glass="dots" role="group" aria-label="Featured titles">
+                                  {trendingGlobal.slice(0, 9).map((item, idx) => (
+                                    <button key={idx} type="button"
+                                      aria-label={`Show ${item.title || item.name || "title " + (idx + 1)}`}
+                                      aria-pressed={item === currentHero}
+                                      onClick={() => setHeroIndex(idx)} />
+                                  ))}
+                                </div>
+                              )}
                             </div>
 
                             <motion.div layout transition={{ type: "spring", stiffness: 300, damping: 30 }} style={{ width: "100%", marginTop: "12px" }}>
                               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", paddingRight: "4px" }}>
                                 <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, letterSpacing: "-0.02em" }}>Watch on Streaming Platforms</h3>
                                 <div style={{ display: "flex", gap: "12px" }}>
-                                  <motion.div onClick={() => scrollProviderLeft()} whileHover={{ scale: 1.08, backgroundColor: "rgba(255,255,255,0.1)" }} style={{ width: "36px", height: "36px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)", cursor: "pointer", transition: "all 0.2s" }}><svg width="16" height="16" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg></motion.div>
-                                  <motion.div onClick={() => scrollProviderRight()} whileHover={{ scale: 1.08, backgroundColor: "rgba(255,255,255,0.1)" }} style={{ width: "36px", height: "36px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)", cursor: "pointer", transition: "all 0.2s" }}><svg width="16" height="16" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg></motion.div>
+                                  <button data-glass="arrow" aria-label="Previous platforms" onClick={scrollProviderLeft}><ChevronLeft size={17} /></button>
+                                  <button data-glass="arrow" aria-label="Next platforms" onClick={scrollProviderRight}><ChevronRight size={17} /></button>
                                 </div>
                               </div>
 
                               <div className="dobinge-carousel-viewport">
                                 <div ref={providerScrollRef} className="no-scrollbar dobinge-carousel-track">
                                   {PLATFORMS.map((platform) => (
-                                    <motion.div 
-                                      key={platform.id} whileHover={{ y: -4, backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.2)" }} onClick={() => setActiveProvider(platform)}
-                                      style={{ width: "160px", height: "64px", flexShrink: 0, borderRadius: "16px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255, 255, 255, 0.06)", display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "0 12px", gap: "12px", cursor: "pointer", backdropFilter: "blur(10px)", boxShadow: "0 8px 20px rgba(0,0,0,0.3)" }}
-                                    >
+                                    <button data-glass="platform" key={platform.id} onClick={() => setActiveProvider(platform)}>
                                       <div style={{ width: "40px", height: "40px", borderRadius: "8px", overflow: "hidden", backgroundColor: "#ffffff", flexShrink: 0, boxShadow: `0 4px 10px ${platform.color}40`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                        <img src={platform.logo} alt={platform.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", transform: "scale(0.85)" }} />
+                                        <img src={platform.logo} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", transform: "scale(0.85)" }} />
                                       </div>
                                       <span style={{ fontSize: "14px", fontWeight: 800, color: "#ffffff", letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{platform.name}</span>
-                                    </motion.div>
+                                    </button>
                                   ))}
                                 </div>
                               </div>
@@ -738,7 +689,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                       )}
                     </motion.div>
                   ) : (
-                    <motion.div key={`placeholder-${activeTab}`} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} transition={{ duration: 0.3, ease: "easeInOut" }} style={{ width: "100%", height: "420px", borderRadius: "32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8, 7, 13, 0.6)", border: "1px solid rgba(255,255,255,0.05)", backdropFilter: "blur(20px)" }}>
+                    <motion.div data-glass="panel" key={`placeholder-${activeTab}`} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} transition={{ duration: 0.3, ease: "easeInOut" }} style={{ width: "100%", height: "420px", borderRadius: "32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8, 7, 13, 0.6)", border: "1px solid rgba(255,255,255,0.05)", backdropFilter: "blur(20px)" }}>
                       <span style={{ fontSize: "48px", marginBottom: "16px", filter: "drop-shadow(0 0 20px rgba(168, 85, 247, 0.4))" }}>{activeTab === "movies" ? "🎬" : activeTab === "shows" ? "📺" : "⚔️"}</span>
                       <h2 style={{ margin: 0, fontSize: "24px", fontWeight: 900, color: "#fff", letterSpacing: "-0.02em" }}>{activeTab === "movies" ? "Movies" : activeTab === "shows" ? "TV Shows" : "Anime"} Hub</h2>
                       <p style={{ margin: "12px 0 0 0", fontSize: "12px", color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700 }}>More titles coming soon</p>
@@ -773,22 +724,18 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                 { title: "Trending Tollywood", ref: tollywoodScrollRef, feed: tollywoodFeed.filter(visible) }
               ].filter(c=>c.feed.length).map((carousel, idx) => (
                 <div key={idx} style={{ width: "100%" }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: "16px", marginBottom: "20px" }}>
+                  <div className="db-shelf-heading">
                     <h3 style={{ margin: 0, fontSize: "22px", fontWeight: 900, letterSpacing: "-0.02em" }}>{carousel.title}</h3>
-                    <motion.span 
-                      onClick={() => setViewAllContext({ title: carousel.title, data: carousel.feed })}
-                      whileHover={{ color: "#c084fc", textShadow: "0 0 10px rgba(168,85,247,0.5)" }}
-                      style={{ fontSize: "12px", fontWeight: 700, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "color 0.2s" }}
-                    >
+                    <button type="button" data-glass="small" onClick={() => setViewAllContext({ title: carousel.title, data: carousel.feed })}>
                       View All
-                    </motion.span>
-                    <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
-                      <div onClick={() => carousel.ref.current?.scrollBy({ left: -320, behavior: "smooth" })} style={{ width: "36px", height: "36px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", cursor: "pointer", transition: "background-color 0.2s" }}>
-                        <svg width="16" height="16" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                      </div>
-                      <div onClick={() => carousel.ref.current?.scrollBy({ left: 300, behavior: "smooth" })} style={{ width: "36px", height: "36px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", cursor: "pointer", transition: "background-color 0.2s" }}>
-                        <svg width="16" height="16" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-                      </div>
+                    </button>
+                    <div style={{ display: "flex", gap: "10px", marginLeft: "auto" }}>
+                      <button data-glass="arrow" aria-label={`Previous ${carousel.title}`} onClick={() => carousel.ref.current?.scrollBy({ left: -320, behavior: "smooth" })}>
+                        <ChevronLeft size={17} />
+                      </button>
+                      <button data-glass="arrow" aria-label={`Next ${carousel.title}`} onClick={() => carousel.ref.current?.scrollBy({ left: 320, behavior: "smooth" })}>
+                        <ChevronRight size={17} />
+                      </button>
                     </div>
                   </div>
                   <div className="dobinge-carousel-viewport">
@@ -797,8 +744,6 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                         <div 
                           key={`h-${idx}-${movie.id}-${itemIdx}`} 
                           className="dobinge-carousel-item"
-                          onMouseEnter={() => setHoveredBackdrop(movie.backdrop_path)}
-                          onMouseLeave={() => setHoveredBackdrop(null)}
                         >
                           <PremiumMediaCard media={movie as any} onClick={() => onSelectMedia?.({ ...movie, mediaType: movie.media_type || "movie" })} />
                         </div>
@@ -812,8 +757,6 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                           key={`vibe-${idx}-${gridMovie.id}`}
                           whileHover={{ scale: 1.02, y: -4, boxShadow: "0 20px 40px rgba(0,0,0,0.6)" }}
                           onClick={() => onSelectMedia?.({ ...gridMovie, mediaType: gridMovie.media_type || "movie" })}
-                          onMouseEnter={() => setHoveredBackdrop(gridMovie.backdrop_path)}
-                          onMouseLeave={() => setHoveredBackdrop(null)}
                           style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "24px", overflow: "hidden", cursor: "pointer", border: "1px solid rgba(255,255,255,0.06)", backgroundColor: "#08070D" }}
                         >
                           <img src={getBackdropUrl(gridMovie.backdrop_path)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -832,7 +775,7 @@ export default function HomeView({ onSelectMedia, setView }: HomeViewProps) {
                               {gridMovie.overview}
                             </p>
                           </div>
-                          <div style={{ position: "absolute", top: "16px", right: "16px", width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "rgba(0,0,0,0.5)", backdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.1)" }}>
+                          <div data-glass="orb" style={{ position: "absolute", top: "16px", right: "16px", width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "rgba(0,0,0,0.5)", backdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.1)" }}>
                             <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z" fill="#fff"/></svg>
                           </div>
                         </motion.div>

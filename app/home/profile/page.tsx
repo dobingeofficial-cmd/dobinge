@@ -197,7 +197,7 @@ export default function ProfileView() {
   };
 
   return (
-    <div style={{ width: "100%", minHeight: "100%", padding: "60px clamp(12px, 3vw, 32px) 120px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", backgroundColor: "#000000" }}>
+    <div style={{ width: "100%", minHeight: "100%", padding: "60px clamp(12px, 3vw, 32px) 120px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", backgroundColor: "transparent" }}>
       
       {/* AMBIENT BACKGROUND GLOW */}
       <div style={{ position: "absolute", top: "5%", left: "50%", transform: "translateX(-50%)", width: "min(600px, 100%)", height: "500px", background: "radial-gradient(circle, rgba(168, 85, 247, 0.08) 0%, transparent 70%)", filter: "blur(80px)", pointerEvents: "none", zIndex: 0 }} />
@@ -241,11 +241,11 @@ export default function ProfileView() {
 
               {/* Edit/Auth Button */}
               {user ? (
-                <motion.button type="button" onClick={() => setIsEditModalOpen(true)} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
+                <motion.button data-glass="button" type="button" onClick={() => setIsEditModalOpen(true)} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
                   Edit Profile
                 </motion.button>
               ) : (
-                <motion.button type="button" onClick={(e) => { e.preventDefault(); setIsAuthModalOpen(true); }} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
+                <motion.button data-glass="button" type="button" onClick={(e) => { e.preventDefault(); setIsAuthModalOpen(true); }} whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }} whileTap={{ scale: 0.95 }} style={{ marginTop: "8px", padding: "10px 24px", borderRadius: "24px", backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>
                   Sign In To Edit Profile
                 </motion.button>
               )}
@@ -295,7 +295,7 @@ export default function ProfileView() {
             {/* ── 6. SETTINGS MENUS ── */}
             <motion.div variants={itemVariants} style={{ marginTop: "32px", display: "flex", flexDirection: "column", gap: "10px" }}>
               {["Settings", "Privacy", "Notifications"].map(btn => (
-                <button type="button" key={btn} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", fontWeight: 700, textAlign: "left", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", transition: "background-color 0.2s" }} onMouseOver={e => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"} onMouseOut={e => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.02)"}>
+                <button data-glass="button" type="button" key={btn} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", fontWeight: 700, textAlign: "left", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", transition: "background-color 0.2s" }} onMouseOver={e => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"} onMouseOut={e => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.02)"}>
                   {btn} <svg width="18" height="18" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
                 </button>
               ))}
@@ -304,11 +304,11 @@ export default function ProfileView() {
             {/* ── 7. PRIMARY AUTH ACTION ── */}
             <motion.div variants={itemVariants} style={{ marginTop: "16px" }}>
               {user ? (
-                <motion.button type="button" onClick={handleSignOut} disabled={isSigningOut} whileHover={{ backgroundColor: "rgba(239, 68, 68, 0.15)", borderColor: "rgba(239, 68, 68, 0.4)" }} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", color: "#ef4444", fontSize: "14px", fontWeight: 800, textAlign: "center", cursor: isSigningOut ? "wait" : "pointer", transition: "all 0.2s" }}>
+                <motion.button data-glass="danger" type="button" onClick={handleSignOut} disabled={isSigningOut} whileHover={{ backgroundColor: "rgba(239, 68, 68, 0.15)", borderColor: "rgba(239, 68, 68, 0.4)" }} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", backgroundColor: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", color: "#ef4444", fontSize: "14px", fontWeight: 800, textAlign: "center", cursor: isSigningOut ? "wait" : "pointer", transition: "all 0.2s" }}>
                   {isSigningOut ? "Disconnecting..." : "Sign Out"}
                 </motion.button>
               ) : (
-                <motion.button type="button" onClick={(e) => { e.preventDefault(); setIsAuthModalOpen(true); }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", background: "#a855f7", color: "#fff", fontSize: "14px", fontWeight: 800, textAlign: "center", cursor: "pointer", border: "none", boxShadow: "0 10px 30px rgba(168,85,247,0.2)" }}>
+                <motion.button data-glass="selected" type="button" onClick={(e) => { e.preventDefault(); setIsAuthModalOpen(true); }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} style={{ width: "100%", padding: "20px 24px", borderRadius: "20px", background: "#a855f7", color: "#fff", fontSize: "14px", fontWeight: 800, textAlign: "center", cursor: "pointer", border: "none", boxShadow: "0 10px 30px rgba(168,85,247,0.2)" }}>
                   Sign In / Create Account
                 </motion.button>
               )}
@@ -326,7 +326,7 @@ export default function ProfileView() {
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} style={{ position: "relative", width: "100%", maxWidth: "440px", backgroundColor: "rgba(10, 5, 15, 0.95)", border: "1px solid rgba(168, 85, 247, 0.3)", borderRadius: "32px", padding: "32px", boxSizing: "border-box", backdropFilter: "blur(40px)", boxShadow: "0 30px 60px rgba(0,0,0,0.8)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
                 <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>Edit Profile</h2>
-                <button type="button" onClick={() => setIsEditModalOpen(false)} style={{ background: "none", border: "none", color: "#fff", fontSize: "20px", cursor: "pointer" }}>✕</button>
+                <button data-glass="mini" type="button" onClick={() => setIsEditModalOpen(false)} style={{ background: "none", border: "none", color: "#fff", fontSize: "20px", cursor: "pointer" }}>✕</button>
               </div>
 
               {/* Avatar Upload */}
@@ -370,7 +370,7 @@ export default function ProfileView() {
                 </div>
               </div>
 
-              <motion.button type="button" onClick={handleSaveProfile} disabled={isSaving || usernameStatus === "taken" || usernameStatus === "invalid"} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} style={{ width: "100%", padding: "16px", borderRadius: "20px", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", color: "#fff", fontSize: "13px", fontWeight: 900, border: "none", marginTop: "24px", cursor: isSaving ? "wait" : "pointer", opacity: (usernameStatus === "taken" || usernameStatus === "invalid") ? 0.5 : 1 }}>
+              <motion.button data-glass="selected" type="button" onClick={handleSaveProfile} disabled={isSaving || usernameStatus === "taken" || usernameStatus === "invalid"} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} style={{ width: "100%", padding: "16px", borderRadius: "20px", background: "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)", color: "#fff", fontSize: "13px", fontWeight: 900, border: "none", marginTop: "24px", cursor: isSaving ? "wait" : "pointer", opacity: (usernameStatus === "taken" || usernameStatus === "invalid") ? 0.5 : 1 }}>
                 {isSaving ? "Saving…" : "Save Changes"}
               </motion.button>
             </motion.div>
