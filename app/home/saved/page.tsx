@@ -13,7 +13,7 @@ interface SavedMedia {
   created_at: string;
 }
 
-export default function SavedView({ onSelectMedia }: { onSelectMedia?: (media: any) => void }) {
+export default function SavedView() {
   const { setSelectedMedia } = useModal();
   const supabase = useMemo(() => createClient(), []);
 
@@ -524,7 +524,6 @@ export default function SavedView({ onSelectMedia }: { onSelectMedia?: (media: a
                           <PremiumMediaCard
                             media={item.media_data}
                             onClick={() => {
-                              if (onSelectMedia) onSelectMedia(item.media_data);
                               if (!isEditMode) {
                                 setSelectedMedia({
                                   ...item.media_data,

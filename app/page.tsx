@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { IntroCredit } from "@/components/ui/developer-footer";
 import gsap from "gsap";
 import { createClient } from "@/lib/supabase/client";
 
@@ -132,11 +133,12 @@ export default function LandingView() {
       </div>
 
       {/* Bottom CTA UI */}
-      <div ref={buttonRef} style={{ position: "absolute", bottom: "15%", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 50, pointerEvents: "none" }}>
+      <div ref={buttonRef} style={{ position: "absolute", bottom: "max(15%, 68px)", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 50, pointerEvents: "none" }}>
         <button onClick={handleProceed} disabled={isAuthenticating} style={{ pointerEvents: "auto", padding: "16px 48px", borderRadius: "32px", backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 4px 20px rgba(0,0,0,0.4)", backdropFilter: "blur(20px)", color: "#ffffff", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", fontSize: "0.85rem", cursor: isAuthenticating ? "wait" : "pointer", display: "flex", alignItems: "center", gap: "10px", transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)" }}>
           {isAuthenticating ? "Loading..." : "Discover"} <span style={{ fontSize: "13px", color: "#c084fc", fontWeight: 400 }}>→</span>
         </button>
       </div>
+      <IntroCredit />
     </main>
   );
 }

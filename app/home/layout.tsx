@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+import DeveloperFooter from "@/components/ui/developer-footer";
 import FloatingNav from "@/components/ui/floating-nav";
 import AiAssistantModal from "@/components/ui/ai-assistant-modal";
 import MediaModal from "@/components/ui/media-modal";
@@ -13,6 +14,16 @@ import { AuthModalProvider } from "@/context/AuthModalContext";
 
 function HomeLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const showFooter = useSelectedLayoutSegment() !== "swipe";
+  const scrollPanel = React.useRef<HTMLDivElement>(null);
+  const header = React.useRef<HTMLElement>(null);
+
+  function backToTop() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    header.current?.focus({ preventScroll: true });
+    scrollPanel.current?.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+  }
+
   const supabase = createClient();
   const { selectedMedia, setSelectedMedia, isAiOpen, setIsAiOpen } = useModal();
   
@@ -39,6 +50,12 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
       <style dangerouslySetInnerHTML={{ __html: `
         ::-webkit-scrollbar { width: 0px; background: transparent; }
         * { scrollbar-width: none; -ms-overflow-style: none; }
+        .home-header { --left: 32px; --right: 120px; --pill: 24px; }
+        .home-header .tagline { display: flex; }
+        @media (max-width: 880px) {
+          .home-header { --left: 16px; --right: 16px; --pill: clamp(10px, 3vw, 24px); }
+          .home-header .tagline { display: none; }
+        }
       `}} />
 
       {/* ── 🛡️ LEFT PANEL ── */}
@@ -47,10 +64,13 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ── 🎬 RIGHT PANEL ── */}
-      <div style={{ flex: 1, height: "100vh", overflowY: "auto", overflowX: "hidden", position: "relative", scrollBehavior: "smooth" }}>
+      <div ref={scrollPanel} style={{ flex: 1, minWidth: 0, height: "100vh", overflowY: "auto", overflowX: "hidden", position: "relative", scrollBehavior: "smooth" }}>
         
         {/* 🚨 THE HARD FIX: Changed sticky header gradient to pure black rgba(0,0,0,x) */}
-        <header 
+        <header
+          ref={header}
+          className="home-header"
+          tabIndex={-1}
           style={{
             width: "100%", display: "flex", justifyContent: "center", alignItems: "center",
             position: "sticky", top: 0, zIndex: 90,
@@ -66,8 +86,8 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
               width: "100%", maxWidth: "1600px", height: "48px",
               margin: "0 auto", 
               display: "flex", alignItems: "center", justifyContent: "space-between",
-              paddingLeft: "32px",
-              paddingRight: "120px", 
+              paddingLeft: "var(--left)",
+              paddingRight: "var(--right)",
               boxSizing: "border-box", position: "relative"
             }}
           >
@@ -75,7 +95,7 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
             <div 
               onClick={() => router.push('/home')} 
               style={{ 
-                height: "40px", padding: "0 24px", borderRadius: "24px", 
+                height: "40px", padding: "0 var(--pill)", borderRadius: "24px",
                 backgroundColor: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.06)",
                 boxShadow: "0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05)",
                 display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", 
@@ -92,7 +112,7 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
 
             {/* CENTER TEXT */}
             <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-              <span className="max-md-hidden" style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.25em", textTransform: "uppercase", color: "rgba(255, 255, 255, 0.4)", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "8px" }}>
+              <span className="tagline" style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.25em", textTransform: "uppercase", color: "rgba(255, 255, 255, 0.4)", whiteSpace: "nowrap", alignItems: "center", gap: "8px" }}>
                 SWIPE <span style={{ fontSize: "6px", color: "rgba(255,255,255,0.2)" }}>●</span> 
                 <span style={{ color: "#d8b4fe", textShadow: "0 0 12px rgba(168,85,247,0.6)", filter: "brightness(1.2)" }}>DISCOVER</span> 
                 <span style={{ fontSize: "6px", color: "rgba(255,255,255,0.2)" }}>●</span> BINGE
@@ -104,7 +124,7 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => user ? router.push('/home/profile') : router.push('/auth')}
                 style={{
-                  height: "40px", padding: "0 24px", borderRadius: "24px", 
+                  height: "40px", padding: "0 var(--pill)", borderRadius: "24px",
                   border: "1px solid rgba(168, 85, 247, 0.4)", backgroundColor: "rgba(168, 85, 247, 0.08)", 
                   color: "#ffffff", fontSize: "11px", fontWeight: 800, letterSpacing: "0.1em", cursor: "pointer",
                   textTransform: "uppercase", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", 
@@ -136,12 +156,13 @@ function HomeLayoutInner({ children }: { children: React.ReactNode }) {
           width: "100%", 
           maxWidth: "1600px", 
           margin: "0 auto", 
-          padding: "24px 32px 120px 32px",
+          padding: showFooter ? "24px 32px 48px" : "24px 32px 120px",
           position: "relative",
           boxSizing: "border-box"
         }}>
           {children} 
         </main>
+        {showFooter && <DeveloperFooter onBackToTop={backToTop} />}
 
       </div>
 

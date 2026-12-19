@@ -38,7 +38,7 @@ const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
 };
 
-export default function ProfileView({ onSelectMedia }: { onSelectMedia?: (media: any) => void }) {
+export default function ProfileView() {
   const supabase = createClient();
   const router = useRouter();
   
